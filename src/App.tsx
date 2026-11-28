@@ -80,13 +80,14 @@ export function App() {
   // Fetch static JSON data + report visit to backend
   useEffect(() => {
     let cancelled = false;
+    const base = import.meta.env.BASE_URL || '/';
     Promise.all([
-      fetch('data/dashboard.json').then((r) => {
+      fetch(`${base}data/dashboard.json`).then((r) => {
         if (!r.ok) throw new Error(`dashboard.json HTTP ${r.status}`);
         return r.json() as Promise<DashboardData>;
       }),
-      fetch('data/specs.json').then((r) => (r.ok ? (r.json() as Promise<SpecsData>) : null)),
-      fetch('data/monthly.json').then((r) => (r.ok ? (r.json() as Promise<MonthlyData>) : null)),
+      fetch(`${base}data/specs.json`).then((r) => (r.ok ? (r.json() as Promise<SpecsData>) : null)),
+      fetch(`${base}data/monthly.json`).then((r) => (r.ok ? (r.json() as Promise<MonthlyData>) : null)),
     ])
       .then(([d, s, m]) => {
         if (cancelled) return;

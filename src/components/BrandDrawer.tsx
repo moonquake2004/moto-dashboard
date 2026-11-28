@@ -52,7 +52,7 @@ export function BrandDrawer({
           <div style={{ display: 'flex', gap: 13, alignItems: 'center', paddingRight: 42 }}>
             <div className={`b-logo ${brand.logoDark ? 'dark' : ''}`} style={{ width: 70, height: 54 }}>
               {brand.logo.file ? (
-                <img src={brand.logo.file} alt={`${brand.name} Logo`} />
+                <img src={`${import.meta.env.BASE_URL}${brand.logo.file}`} alt={`${brand.name} Logo`} />
               ) : (
                 <span className="g-fb">{brand.nameEn || brand.name}</span>
               )}

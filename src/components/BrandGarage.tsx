@@ -95,7 +95,7 @@ export function BrandGarage({ data, favs, onToggleFav, onOpenBrand }: BrandGarag
                 </button>
                 <div className={`g-logo ${b.logoDark ? 'dark' : ''}`}>
                   {b.logo.file ? (
-                    <img src={b.logo.file} alt={`${b.name} Logo`} loading="lazy" />
+                    <img src={`${import.meta.env.BASE_URL}${b.logo.file}`} alt={`${b.name} Logo`} loading="lazy" />
                   ) : (
                     <span className="g-fb">{b.nameEn || b.name}</span>
                   )}
