@@ -1,4 +1,4 @@
-import { ExternalLink, X } from 'lucide-react';
+import { ExternalLink, Heart, Share2, X } from 'lucide-react';
 import { useEffect } from 'react';
 import type { Brand, SpecsData } from '../types/moto';
 import { SPEC_GROUPS, specOf, specVal } from '../utils/specs';
@@ -8,7 +8,10 @@ interface ModelSpecModalProps {
   modelIndex: number | null;
   specs: SpecsData | null;
   inCompare: boolean;
+  isFavModel: boolean;
   onToggleCmp: (brandId: string, modelIndex: number) => void;
+  onToggleFavModel: (brandId: string, modelName: string) => void;
+  onToast: (msg: string) => void;
   onClose: () => void;
 }
 
@@ -17,7 +20,10 @@ export function ModelSpecModal({
   modelIndex,
   specs,
   inCompare,
+  isFavModel,
   onToggleCmp,
+  onToggleFavModel,
+  onToast,
   onClose,
 }: ModelSpecModalProps) {
   useEffect(() => {
@@ -43,7 +49,31 @@ export function ModelSpecModal({
           <h3 style={{ margin: 0, fontSize: 15.5 }}>
             {brand.name} · {m.name}
           </h3>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={`mini-btn ${isFavModel ? 'on' : ''}`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+              onClick={() => onToggleFavModel(brand.id, m.name)}
+            >
+              <Heart size={13} fill={isFavModel ? 'currentColor' : 'none'} />
+              {isFavModel ? '已收藏' : '收藏'}
+            </button>
+            <button
+              type="button"
+              className="mini-btn"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(window.location.href);
+                  onToast(`已复制「${brand.name} ${m.name}」参数直链`);
+                } catch {
+                  onToast('请复制浏览器地址栏链接');
+                }
+              }}
+            >
+              <Share2 size={13} /> 分享直链
+            </button>
             <button
               type="button"
               className={`mini-btn ${inCompare ? 'on' : ''}`}

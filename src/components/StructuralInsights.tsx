@@ -1,19 +1,26 @@
 import { useMemo, useState } from 'react';
-import type { Brand, DashboardData, FilterState, MotoModel } from '../types/moto';
-import { CAT_COLOR, PRICE_RANGES, RANGE_BY_KEY, inPrice } from '../utils/filters';
+import type { Brand, DashboardData, FilterState, MotoModel, SpecsData } from '../types/moto';
+import { CAT_COLOR, PRICE_RANGES, RANGE_BY_KEY, TYPE_COLOR, inPrice } from '../utils/filters';
+import { powerToWeight, specOf } from '../utils/specs';
 
 interface Props {
   data: DashboardData;
+  specs: SpecsData | null;
   onApplyFilter: (patch: Partial<FilterState>, msg: string) => void;
   onOpenBrand: (brandId: string) => void;
+  onOpenModel: (brandId: string, modelIndex: number) => void;
 }
 
 type PivotMode = 'type-price' | 'type-bucket' | 'price-bucket';
 type DimKey = 'type' | 'price' | 'bucket';
+type ModelScatterMetric = 'kw' | 'pw';
 
-export function StructuralInsights({ data, onApplyFilter, onOpenBrand }: Props) {
+export function StructuralInsights({ data, specs, onApplyFilter, onOpenBrand, onOpenModel }: Props) {
   const [pivotMode, setPivotMode] = useState<PivotMode>('type-price');
   const [hoverBrandId, setHoverBrandId] = useState<string | null>(null);
+  const [scatterMetric, setScatterMetric] = useState<ModelScatterMetric>('kw');
+  const [scatterTypeFilter, setScatterTypeFilter] = useState<string>('');
+  const [hoverModelKey, setHoverModelKey] = useState<string | null>(null);
 
   const officialBrands = useMemo(
     () => data.brands.filter((b) => b.marketStatus !== 'parallel'),
@@ -176,6 +183,47 @@ export function StructuralInsights({ data, onApplyFilter, onOpenBrand }: Props) 
   const Y = (v: number) => padT + ih - (Math.log(Math.max(v, YMIN) / YMIN) / Math.log(YMAX / YMIN)) * ih;
 
   const hoveredPoint = hoverBrandId ? scatter.find((p) => p.b.id === hoverBrandId) : null;
+
+  // Model-level Price × Power / Power-to-Weight scatter points
+  const modelScatter = useMemo(() => {
+    const pts: {
+      key: string;
+      b: Brand;
+      m: MotoModel;
+      mi: number;
+      priceWan: number;
+      kw: number;
+      pw: number | null;
+    }[] = [];
+    for (const b of officialBrands) {
+      b.models.forEach((m, mi) => {
+        if (m.priceMin == null) return;
+        if (scatterTypeFilter && m.type !== scatterTypeFilter) return;
+        const s = specOf(specs, b.name, m.name);
+        if (!s || typeof s.kw !== 'number' || s.kw <= 0) return;
+        const pw = powerToWeight(s);
+        if (scatterMetric === 'pw' && pw == null) return;
+        pts.push({
+          key: `${b.id}:${mi}`,
+          b,
+          m,
+          mi,
+          priceWan: m.priceMin / 10000,
+          kw: s.kw,
+          pw,
+        });
+      });
+    }
+    return pts;
+  }, [officialBrands, specs, scatterMetric, scatterTypeFilter]);
+
+  const mXMin = 0.8;
+  const mXMax = 45;
+  const mYMin = scatterMetric === 'kw' ? 10 : 8;
+  const mYMax = scatterMetric === 'kw' ? 170 : 85;
+  const MX = (v: number) => padL + (Math.log(Math.max(v, mXMin) / mXMin) / Math.log(mXMax / mXMin)) * iw;
+  const MY = (v: number) => padT + ih - (Math.log(Math.max(v, mYMin) / mYMin) / Math.log(mYMax / mYMin)) * ih;
+  const hoveredModelPt = hoverModelKey ? modelScatter.find((p) => p.key === hoverModelKey) : null;
 
   return (
     <section className="sec" id="rank">
@@ -423,6 +471,111 @@ export function StructuralInsights({ data, onApplyFilter, onOpenBrand }: Props) 
                     </text>
                   )}
                 </g>
+              );
+            })}
+
+            <line x1={padL} x2={W - padR} y1={padT + ih} y2={padT + ih} stroke="var(--faint)" />
+            <line x1={padL} x2={padL} y1={padT} y2={padT + ih} stroke="var(--faint)" />
+          </svg>
+        </div>
+
+        {/* New: Model-level Price × Power / Power-to-Weight Scatter Plot */}
+        <div className="panel rk-card" style={{ marginTop: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+            <div>
+              <h3>车型性价比图 · 起售价 × {scatterMetric === 'kw' ? '最大功率 (kW)' : '推重比 (kW/100kg)'}</h3>
+              <div className="cs">越靠左上角代表「越便宜且动力越猛」· 共 {modelScatter.length} 款可定位车型 · 点击圆点直达技术参数</div>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              <button
+                type="button"
+                className={`chip-tab ${scatterMetric === 'kw' ? 'on' : ''}`}
+                onClick={() => setScatterMetric('kw')}
+              >
+                最大功率 kW
+              </button>
+              <button
+                type="button"
+                className={`chip-tab ${scatterMetric === 'pw' ? 'on' : ''}`}
+                onClick={() => setScatterMetric('pw')}
+              >
+                推重比 kW/100kg
+              </button>
+              <select
+                value={scatterTypeFilter}
+                onChange={(e) => setScatterTypeFilter(e.target.value)}
+                aria-label="按车身类别过滤散点图"
+                style={{ height: 32, borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface2)', color: 'var(--ink)', padding: '0 8px', fontSize: 12 }}
+              >
+                <option value="">全部类别</option>
+                {typesOrder.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div style={{ minHeight: 22, fontSize: 12, color: 'var(--muted)', margin: '8px 0 4px' }}>
+            {hoveredModelPt ? (
+              <>
+                <b style={{ color: 'var(--ink)' }}>
+                  {hoveredModelPt.b.name} {hoveredModelPt.m.name}
+                </b>
+                （{hoveredModelPt.m.type} · {hoveredModelPt.m.cc || '—'}cc）· 起售价{' '}
+                <b>{hoveredModelPt.priceWan.toFixed(2)} 万</b> · 功率 <b>{hoveredModelPt.kw} kW</b>
+                {hoveredModelPt.pw != null ? ` · 推重比 ${hoveredModelPt.pw} kW/100kg` : ''}
+              </>
+            ) : (
+              <span style={{ color: 'var(--faint)' }}>悬停圆点查看车型动力与价格，点击打开完整参数表</span>
+            )}
+          </div>
+
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="svg-chart"
+            role="img"
+            aria-label="车型起售价与功率散点图"
+            onMouseLeave={() => setHoverModelKey(null)}
+          >
+            {[1, 2, 3, 5, 10, 20, 40].map((t) => (
+              <g key={`mx-${t}`}>
+                <line x1={MX(t)} x2={MX(t)} y1={padT} y2={padT + ih} stroke="var(--line2)" strokeDasharray="3 4" opacity={0.5} />
+                <text x={MX(t)} y={H - 18} textAnchor="middle" fill="var(--faint)" fontSize={10}>
+                  {t} 万
+                </text>
+              </g>
+            ))}
+            {(scatterMetric === 'kw' ? [15, 30, 50, 80, 120, 160] : [10, 20, 30, 45, 65, 80]).map((t) => (
+              <g key={`my-${t}`}>
+                <line x1={padL} x2={W - padR} y1={MY(t)} y2={MY(t)} stroke="var(--line2)" strokeDasharray="3 4" opacity={0.5} />
+                <text x={padL - 8} y={MY(t) + 3} textAnchor="end" fill="var(--faint)" fontSize={10}>
+                  {t}
+                </text>
+              </g>
+            ))}
+
+            {modelScatter.map((p) => {
+              const yVal = scatterMetric === 'kw' ? p.kw : p.pw ?? mYMin;
+              const cx = MX(p.priceWan);
+              const cy = MY(yVal);
+              const active = hoverModelKey === p.key;
+              const color = TYPE_COLOR[p.m.type] || 'var(--accent)';
+              return (
+                <circle
+                  key={p.key}
+                  cx={cx}
+                  cy={cy}
+                  r={active ? 6.5 : 3.8}
+                  fill={color}
+                  fillOpacity={active ? 1 : 0.72}
+                  stroke={active ? 'var(--ink)' : 'none'}
+                  strokeWidth={active ? 1.8 : 0}
+                  style={{ cursor: 'pointer' }}
+                  onMouseEnter={() => setHoverModelKey(p.key)}
+                  onClick={() => onOpenModel(p.b.id, p.mi)}
+                />
               );
             })}
 

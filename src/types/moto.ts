@@ -169,7 +169,7 @@ export interface MonthlyData {
   series: MonthlyPoint[];
 }
 
-export type SpecQuickFilter = 'abs' | 'tcs' | 'qs' | 'cruise' | 'lowSeat' | 'light';
+export type SpecQuickFilter = 'abs' | 'tcs' | 'qs' | 'cruise' | 'lowSeat' | 'light' | 'bigTank';
 
 export interface CompareRef {
   brandId: string;
@@ -184,7 +184,8 @@ export interface FilterState {
   type: string;
   price: string;
   officialOnly: boolean;
-  sort: 'default' | 'count' | 'price-asc' | 'price-desc' | 'cc-asc' | 'cc-desc' | 'kw-desc' | 'name';
+  favModelsOnly: boolean;
+  sort: 'default' | 'count' | 'price-asc' | 'price-desc' | 'cc-asc' | 'cc-desc' | 'kw-desc' | 'pw-desc' | 'name';
   view: 'brands' | 'models';
   specFlags: SpecQuickFilter[];
 }

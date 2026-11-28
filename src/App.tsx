@@ -12,7 +12,7 @@ import { ModelSpecModal } from './components/ModelSpecModal';
 import { Navbar } from './components/Navbar';
 import { StructuralInsights } from './components/StructuralInsights';
 import type { Brand, CompareRef, DashboardData, FilterState, MonthlyData, SpecsData, VisitorStats } from './types/moto';
-import { DEFAULT_FILTERS, parseInitialUrlState, syncUrlState } from './utils/filters';
+import { DEFAULT_FILTERS, modelFavKey, parseInitialUrlState, syncUrlState } from './utils/filters';
 
 export function App() {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -34,6 +34,15 @@ export function App() {
   const [favs, setFavs] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem('moto-favs');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [favModels, setFavModels] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('moto-fav-models');
       return raw ? JSON.parse(raw) : [];
     } catch {
       return [];
@@ -87,6 +96,8 @@ export function App() {
         const initial = parseInitialUrlState(d);
         setFilters(initial.filters);
         setCmp(initial.cmp);
+        if (initial.drawerBrandId) setDrawerBrandId(initial.drawerBrandId);
+        if (initial.modelRef) setSpecModalRef(initial.modelRef);
         if (initial.cmp.length >= 2) setCmpOpen(true);
       })
       .catch((err) => {
@@ -116,8 +127,8 @@ export function App() {
   // Sync URL query params
   useEffect(() => {
     if (!data) return;
-    syncUrlState(filters, cmp);
-  }, [data, filters, cmp]);
+    syncUrlState(filters, cmp, drawerBrandId, specModalRef);
+  }, [data, filters, cmp, drawerBrandId, specModalRef]);
 
   // Scroll spy for navbar
   useEffect(() => {
@@ -155,6 +166,25 @@ export function App() {
         }
         const name = brandById[id]?.name || id;
         showToast(exists ? `已取消收藏「${name}」` : `已收藏「${name}」`);
+        return next;
+      });
+    },
+    [brandById, showToast],
+  );
+
+  const toggleFavModel = useCallback(
+    (brandId: string, modelName: string) => {
+      const key = modelFavKey(brandId, modelName);
+      setFavModels((prev) => {
+        const exists = prev.includes(key);
+        const next = exists ? prev.filter((x) => x !== key) : [...prev, key];
+        try {
+          localStorage.setItem('moto-fav-models', JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        const bname = brandById[brandId]?.name || brandId;
+        showToast(exists ? `已取消收藏「${bname} ${modelName}」` : `已收藏车型「${bname} ${modelName}」`);
         return next;
       });
     },
@@ -241,7 +271,13 @@ export function App() {
       <HeroTelemetry data={data} specs={specs} />
       <MarketOverview data={data} monthly={monthly} />
       <DistributionCharts data={data} activeType={filters.type} onApplyFilter={applyAndJump} />
-      <StructuralInsights data={data} onApplyFilter={applyAndJump} onOpenBrand={setDrawerBrandId} />
+      <StructuralInsights
+        data={data}
+        specs={specs}
+        onApplyFilter={applyAndJump}
+        onOpenBrand={setDrawerBrandId}
+        onOpenModel={(brandId, modelIndex) => setSpecModalRef({ brandId, modelIndex })}
+      />
       <BudgetExplorer
         data={data}
         specs={specs}
@@ -261,6 +297,7 @@ export function App() {
         specs={specs}
         filters={filters}
         favs={favs}
+        favModels={favModels}
         cmp={cmp}
         brandById={brandById}
         onChangeFilters={(patch) => setFilters((prev) => ({ ...prev, ...patch }))}
@@ -269,6 +306,7 @@ export function App() {
           showToast('已重置全部筛选');
         }}
         onToggleFav={toggleFav}
+        onToggleFavModel={toggleFavModel}
         onToggleCmp={toggleCmp}
         onOpenBrand={setDrawerBrandId}
         onOpenModel={(brandId, modelIndex) => setSpecModalRef({ brandId, modelIndex })}
@@ -344,7 +382,14 @@ export function App() {
             ? cmp.some((c) => c.brandId === specModalRef.brandId && c.modelIndex === specModalRef.modelIndex)
             : false
         }
+        isFavModel={
+          specBrand && specModalRef != null && specBrand.models[specModalRef.modelIndex]
+            ? favModels.includes(modelFavKey(specBrand.id, specBrand.models[specModalRef.modelIndex].name))
+            : false
+        }
         onToggleCmp={toggleCmp}
+        onToggleFavModel={toggleFavModel}
+        onToast={showToast}
         onClose={() => setSpecModalRef(null)}
       />
 

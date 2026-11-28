@@ -30,6 +30,8 @@ jobs:
         run: python3 scripts/prepare_data.py
       - name: Install dependencies
         run: npm ci
+      - name: Run unit tests
+        run: npm test
       - name: Build static site for GitHub Pages
         env:
           VITE_BASE: /moto-dashboard/

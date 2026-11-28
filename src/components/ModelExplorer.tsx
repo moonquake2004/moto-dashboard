@@ -1,4 +1,4 @@
-import { Download, Filter, RotateCcw, Search } from 'lucide-react';
+import { Download, Filter, Heart, RotateCcw, Search, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Brand, CompareRef, DashboardData, FilterState, MotoModel, SpecQuickFilter, SpecsData } from '../types/moto';
 import {
@@ -6,24 +6,28 @@ import {
   DEFAULT_FILTERS,
   PRICE_RANGES,
   RANGE_BY_KEY,
+  SCENARIO_PRESETS,
   buildRecoverySuggestions,
   cmpNullLast,
   computeFilteredItems,
   exportFilteredCsv,
   inPrice,
+  modelFavKey,
 } from '../utils/filters';
-import { SPEC_QUICK_FILTERS, specOf } from '../utils/specs';
+import { SPEC_QUICK_FILTERS, powerToWeight, specOf } from '../utils/specs';
 
 interface ModelExplorerProps {
   data: DashboardData;
   specs: SpecsData | null;
   filters: FilterState;
   favs: string[];
+  favModels: string[];
   cmp: CompareRef[];
   brandById: Record<string, Brand>;
   onChangeFilters: (patch: Partial<FilterState>) => void;
   onResetFilters: () => void;
   onToggleFav: (brandId: string) => void;
+  onToggleFavModel: (brandId: string, modelName: string) => void;
   onToggleCmp: (brandId: string, modelIndex: number) => void;
   onOpenBrand: (brandId: string) => void;
   onOpenModel: (brandId: string, modelIndex: number) => void;
@@ -66,11 +70,13 @@ export function ModelExplorer({
   specs,
   filters,
   favs,
+  favModels,
   cmp,
   brandById,
   onChangeFilters,
   onResetFilters,
   onToggleFav,
+  onToggleFavModel,
   onToggleCmp,
   onOpenBrand,
   onOpenModel,
@@ -79,8 +85,8 @@ export function ModelExplorer({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const { toks, items, shownModels } = useMemo(
-    () => computeFilteredItems(data.brands, filters, favs, specs),
-    [data.brands, filters, favs, specs],
+    () => computeFilteredItems(data.brands, filters, favs, specs, favModels),
+    [data.brands, filters, favs, specs, favModels],
   );
 
   // Fix Bug #1: Dynamic price-band counts respecting officialOnly!
@@ -128,11 +134,17 @@ export function ModelExplorer({
   }, [items, filters.sort, specs]);
 
   const modelRows = useMemo(() => {
-    const rows: { b: Brand; m: MotoModel; mi: number; kw: number | null }[] = [];
+    const rows: { b: Brand; m: MotoModel; mi: number; kw: number | null; pw: number | null }[] = [];
     for (const x of items) {
       for (const m of x.models) {
         const sp = specOf(specs, x.b.name, m.name);
-        rows.push({ b: x.b, m, mi: x.b.models.indexOf(m), kw: typeof sp?.kw === 'number' ? sp.kw : null });
+        rows.push({
+          b: x.b,
+          m,
+          mi: x.b.models.indexOf(m),
+          kw: typeof sp?.kw === 'number' ? sp.kw : null,
+          pw: powerToWeight(sp),
+        });
       }
     }
     if (filters.sort === 'price-asc') rows.sort((a, b) => cmpNullLast(a.m.priceMin, b.m.priceMin, 1));
@@ -140,6 +152,7 @@ export function ModelExplorer({
     else if (filters.sort === 'cc-asc') rows.sort((a, b) => cmpNullLast(a.m.cc, b.m.cc, 1));
     else if (filters.sort === 'cc-desc') rows.sort((a, b) => cmpNullLast(a.m.cc, b.m.cc, -1));
     else if (filters.sort === 'kw-desc') rows.sort((a, b) => cmpNullLast(a.kw, b.kw, -1));
+    else if (filters.sort === 'pw-desc') rows.sort((a, b) => cmpNullLast(a.pw, b.pw, -1));
     else if (filters.sort === 'name') rows.sort((a, b) => a.m.name.localeCompare(b.m.name, 'zh'));
     else if (filters.sort === 'count') {
       const cnt: Record<string, number> = {};
@@ -154,9 +167,9 @@ export function ModelExplorer({
   const recovery = useMemo(
     () =>
       items.length === 0
-        ? buildRecoverySuggestions(data.brands, filters, favs, specs, brandById)
+        ? buildRecoverySuggestions(data.brands, filters, favs, specs, brandById, favModels)
         : [],
-    [items.length, data.brands, filters, favs, specs, brandById],
+    [items.length, data.brands, filters, favs, specs, brandById, favModels],
   );
 
   const activeCount =
@@ -242,7 +255,8 @@ export function ModelExplorer({
                 <option value="price-desc">价格 高→低</option>
                 <option value="cc-asc">排量 小→大</option>
                 <option value="cc-desc">排量 大→小</option>
-                <option value="kw-desc">功率 大→小（新）</option>
+                <option value="kw-desc">功率 大→小</option>
+                <option value="pw-desc">推重比 高→低</option>
                 <option value="name">名称 A→Z</option>
               </select>
 
@@ -280,6 +294,35 @@ export function ModelExplorer({
           </button>
 
           <div className={`explorer-collapsible ${mobileOpen ? 'open' : ''}`}>
+            {/* New: Scenario Presets */}
+            <div className="chips-row" style={{ marginTop: 10 }}>
+              <span className="ch-lbl" style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                <Sparkles size={12} /> 场景快选
+              </span>
+              {SCENARIO_PRESETS.map((sc) => (
+                <button
+                  key={sc.id}
+                  type="button"
+                  className="chip-tab"
+                  title={sc.desc}
+                  onClick={() => {
+                    onChangeFilters(sc.patch);
+                    onToast(`已应用场景「${sc.label}」：${sc.desc}`);
+                  }}
+                >
+                  {sc.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={`chip-tab ${filters.favModelsOnly ? 'on cat-fav' : ''}`}
+                onClick={() => onChangeFilters({ favModelsOnly: !filters.favModelsOnly, view: 'models' })}
+                title="只看收藏的单款车型"
+              >
+                ♥ 收藏车型 {favModels.length}
+              </button>
+            </div>
+
             {/* Dynamic Price Bands */}
             <div className="chips-row" style={{ marginTop: 10 }}>
               <span className="ch-lbl">价格</span>
@@ -531,9 +574,10 @@ export function ModelExplorer({
                 {modelRows.map(({ b, m, mi, kw }) => {
                   const sp = specOf(specs, b.name, m.name);
                   const inCmp = cmpHas(b.id, mi);
+                  const isFavModel = favModels.includes(modelFavKey(b.id, m.name));
                   return (
                     <tr key={`${b.id}-${mi}`}>
-                      <td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         <button
                           type="button"
                           className={`cmp-box ${inCmp ? 'on' : ''}`}
@@ -542,6 +586,15 @@ export function ModelExplorer({
                           onClick={() => onToggleCmp(b.id, mi)}
                         >
                           {inCmp ? '✓' : '+'}
+                        </button>
+                        <button
+                          type="button"
+                          className={`fav-btn ${isFavModel ? 'on' : ''}`}
+                          style={{ marginLeft: 4, verticalAlign: 'middle' }}
+                          title={isFavModel ? '取消收藏车型' : '收藏车型'}
+                          onClick={() => onToggleFavModel(b.id, m.name)}
+                        >
+                          <Heart size={13} fill={isFavModel ? 'currentColor' : 'none'} />
                         </button>
                       </td>
                       <td>

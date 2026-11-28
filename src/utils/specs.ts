@@ -81,7 +81,13 @@ export const SPEC_QUICK_FILTERS: { key: SpecQuickFilter; label: string; tip: str
   { key: 'cruise', label: '定速巡航', tip: '标配定速巡航' },
   { key: 'lowSeat', label: '低座高 ≤780mm', tip: '座高不超过 780mm，新手/小个子友好' },
   { key: 'light', label: '轻量化 ≤185kg', tip: '整备质量不超过 185kg' },
+  { key: 'bigTank', label: '大油箱 ≥18L', tip: '油箱容量不少于 18L，适合摩旅续航' },
 ];
+
+export function powerToWeight(s: ModelSpec | null): number | null {
+  if (!s || typeof s.kw !== 'number' || typeof s.weight !== 'number' || s.weight <= 0) return null;
+  return Number(((s.kw / s.weight) * 100).toFixed(2));
+}
 
 export function specOf(specs: SpecsData | null, brandName: string, modelName: string): ModelSpec | null {
   if (!specs?.models) return null;
@@ -129,6 +135,10 @@ export function matchesSpecFlags(spec: ModelSpec | null, flags: SpecQuickFilter[
     if (flag === 'light') {
       const weight = parseFirstNum(spec.weight);
       if (weight == null || weight > 185) return false;
+    }
+    if (flag === 'bigTank') {
+      const tank = parseFirstNum(spec.tank);
+      if (tank == null || tank < 18) return false;
     }
   }
   return true;

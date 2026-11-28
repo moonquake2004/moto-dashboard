@@ -61,10 +61,49 @@ export const DEFAULT_FILTERS: FilterState = {
   type: '',
   price: '',
   officialOnly: false,
+  favModelsOnly: false,
   sort: 'default',
   view: 'brands',
   specFlags: [],
 };
+
+export interface ScenarioPreset {
+  id: string;
+  label: string;
+  desc: string;
+  patch: Partial<FilterState>;
+}
+
+export const SCENARIO_PRESETS: ScenarioPreset[] = [
+  {
+    id: 'beginner',
+    label: '新手友好',
+    desc: '250-399cc · 低座高 ≤780mm · 标配 TCS',
+    patch: { ...DEFAULT_FILTERS, bucket: '250-399cc', specFlags: ['lowSeat', 'tcs'], sort: 'price-asc', view: 'models' },
+  },
+  {
+    id: 'touring',
+    label: '摩旅续航',
+    desc: '大油箱 ≥18L · 定速巡航 · 按价格排序',
+    patch: { ...DEFAULT_FILTERS, specFlags: ['bigTank', 'cruise'], sort: 'price-asc', view: 'models' },
+  },
+  {
+    id: 'performance',
+    label: '性能钢炮',
+    desc: '按推重比（kW/100kg）从高到低排',
+    patch: { ...DEFAULT_FILTERS, officialOnly: true, sort: 'pw-desc', view: 'models' },
+  },
+  {
+    id: 'value-cc',
+    label: '3万内大排量',
+    desc: '2–3 万区间按排量从大到小',
+    patch: { ...DEFAULT_FILTERS, price: '2-3', sort: 'cc-desc', view: 'models' },
+  },
+];
+
+export function modelFavKey(brandId: string, modelName: string): string {
+  return `${brandId}|${modelName}`;
+}
 
 export function inPrice(m: MotoModel, r: PriceRange | undefined): boolean {
   if (!r) return true;
@@ -119,12 +158,14 @@ export function computeFilteredItems(
   filters: FilterState,
   favs: string[],
   specs: SpecsData | null,
+  favModels: string[] = [],
 ): { toks: string[]; items: FilteredBrandItem[]; shownModels: number } {
   const toks = tokenize(filters.q);
   const hasModelFilter =
     Boolean(filters.bucket) ||
     Boolean(filters.type) ||
     Boolean(filters.price) ||
+    filters.favModelsOnly ||
     filters.specFlags.length > 0;
 
   const items: FilteredBrandItem[] = [];
@@ -139,6 +180,7 @@ export function computeFilteredItems(
 
     const rest = toks.filter((t) => !matchBrand(b, t));
     const models = b.models.filter((m) => {
+      if (filters.favModelsOnly && !favModels.includes(modelFavKey(b.id, m.name))) return false;
       if (filters.bucket && m.bucket !== filters.bucket) return false;
       if (filters.type && m.type !== filters.type) return false;
       if (filters.price && !inPrice(m, RANGE_BY_KEY[filters.price])) return false;
@@ -178,9 +220,13 @@ export function buildRecoverySuggestions(
   favs: string[],
   specs: SpecsData | null,
   brandById: Record<string, Brand>,
+  favModels: string[] = [],
 ): RecoverySuggestion[] {
   const candidates: { key: string; label: string; patch: Partial<FilterState> }[] = [];
   if (filters.q.trim()) candidates.push({ key: 'q', label: `清空搜索「${filters.q.trim()}」`, patch: { q: '' } });
+  if (filters.favModelsOnly) {
+    candidates.push({ key: 'favModelsOnly', label: '退出「♥ 收藏车型」查看全部车型', patch: { favModelsOnly: false } });
+  }
   if (filters.brandId) {
     const bn = brandById[filters.brandId]?.name || filters.brandId;
     candidates.push({ key: 'brandId', label: `取消限定品牌「${bn}」`, patch: { brandId: '' } });
@@ -202,7 +248,7 @@ export function buildRecoverySuggestions(
   if (filters.type) candidates.push({ key: 'type', label: `去掉类别「${filters.type}」`, patch: { type: '' } });
   if (filters.bucket) candidates.push({ key: 'bucket', label: `去掉排量段「${filters.bucket}」`, patch: { bucket: '' } });
   if (filters.specFlags.length) {
-    candidates.push({ key: 'specFlags', label: '清空电控/座高/重量筛选', patch: { specFlags: [] } });
+    candidates.push({ key: 'specFlags', label: '清空电控/座高/重量/油箱筛选', patch: { specFlags: [] } });
   }
   if (filters.officialOnly) {
     candidates.push({ key: 'officialOnly', label: '包含平行进口车型', patch: { officialOnly: false } });
@@ -211,7 +257,7 @@ export function buildRecoverySuggestions(
   const out: RecoverySuggestion[] = [];
   for (const c of candidates) {
     const next = { ...filters, ...c.patch };
-    const r = computeFilteredItems(brands, next, favs, specs);
+    const r = computeFilteredItems(brands, next, favs, specs, favModels);
     if (r.items.length > 0 && r.shownModels > 0) {
       out.push({ ...c, brands: r.items.length, models: r.shownModels });
     }
@@ -276,10 +322,17 @@ export function exportFilteredCsv(
 
 export function parseInitialUrlState(
   data: DashboardData,
-): { filters: FilterState; cmp: CompareRef[] } {
+): { filters: FilterState; cmp: CompareRef[]; drawerBrandId: string | null; modelRef: CompareRef | null } {
   const filters: FilterState = { ...DEFAULT_FILTERS, specFlags: [] };
   const cmp: CompareRef[] = [];
+  let drawerBrandId: string | null = null;
+  let modelRef: CompareRef | null = null;
   try {
+    // Support clean /brand/:id SEO route
+    const brandPathMatch = window.location.pathname.match(/\/brand\/([a-z0-9-]+)\/?$/i);
+    if (brandPathMatch && data.brands.some((b) => b.id === brandPathMatch[1])) {
+      drawerBrandId = brandPathMatch[1];
+    }
     const sp = new URLSearchParams(window.location.search);
     const q = sp.get('q');
     if (q) filters.q = q.slice(0, 60);
@@ -287,6 +340,17 @@ export function parseInitialUrlState(
     if (cat && ['全部', '收藏', '国产自主', '合资及台系', '进口大贸'].includes(cat)) filters.cat = cat;
     const brandId = sp.get('brand');
     if (brandId && data.brands.some((b) => b.id === brandId)) filters.brandId = brandId;
+    const drawer = sp.get('drawer');
+    if (drawer && data.brands.some((b) => b.id === drawer)) drawerBrandId = drawer;
+    const modelParam = sp.get('model');
+    if (modelParam) {
+      const [bid, idxStr] = modelParam.split(':');
+      const idx = Number(idxStr);
+      const brand = data.brands.find((x) => x.id === bid);
+      if (brand && Number.isInteger(idx) && idx >= 0 && idx < brand.models.length) {
+        modelRef = { brandId: bid, modelIndex: idx };
+      }
+    }
     const t = sp.get('type');
     if (t && Object.prototype.hasOwnProperty.call(data.stats.byType, t)) filters.type = t;
     const b = sp.get('bucket');
@@ -294,14 +358,15 @@ export function parseInitialUrlState(
     const pr = sp.get('price');
     if (pr && RANGE_BY_KEY[pr]) filters.price = pr;
     const sort = sp.get('sort') as FilterState['sort'] | null;
-    if (sort && ['default', 'count', 'price-asc', 'price-desc', 'cc-asc', 'cc-desc', 'kw-desc', 'name'].includes(sort)) {
+    if (sort && ['default', 'count', 'price-asc', 'price-desc', 'cc-asc', 'cc-desc', 'kw-desc', 'pw-desc', 'name'].includes(sort)) {
       filters.sort = sort;
     }
     if (sp.get('view') === 'models') filters.view = 'models';
     if (sp.get('official') === '1') filters.officialOnly = true;
+    if (sp.get('favm') === '1') filters.favModelsOnly = true;
     const sf = sp.get('spec');
     if (sf) {
-      const valid: SpecQuickFilter[] = ['abs', 'tcs', 'qs', 'cruise', 'lowSeat', 'light'];
+      const valid: SpecQuickFilter[] = ['abs', 'tcs', 'qs', 'cruise', 'lowSeat', 'light', 'bigTank'];
       filters.specFlags = sf.split(',').filter((x): x is SpecQuickFilter => valid.includes(x as SpecQuickFilter));
     }
     const cmpParam = sp.get('cmp');
@@ -318,10 +383,15 @@ export function parseInitialUrlState(
   } catch {
     // Ignore malformed query string
   }
-  return { filters, cmp };
+  return { filters, cmp, drawerBrandId, modelRef };
 }
 
-export function syncUrlState(filters: FilterState, cmp: CompareRef[]): void {
+export function syncUrlState(
+  filters: FilterState,
+  cmp: CompareRef[],
+  drawerBrandId: string | null = null,
+  modelRef: CompareRef | null = null,
+): void {
   try {
     const sp = new URLSearchParams();
     if (filters.q) sp.set('q', filters.q);
@@ -333,8 +403,11 @@ export function syncUrlState(filters: FilterState, cmp: CompareRef[]): void {
     if (filters.sort !== 'default') sp.set('sort', filters.sort);
     if (filters.view !== 'brands') sp.set('view', 'models');
     if (filters.officialOnly) sp.set('official', '1');
+    if (filters.favModelsOnly) sp.set('favm', '1');
     if (filters.specFlags.length) sp.set('spec', filters.specFlags.join(','));
     if (cmp.length) sp.set('cmp', cmp.map((c) => `${c.brandId}:${c.modelIndex}`).join(','));
+    if (drawerBrandId) sp.set('drawer', drawerBrandId);
+    if (modelRef) sp.set('model', `${modelRef.brandId}:${modelRef.modelIndex}`);
     const qs = sp.toString();
     const next = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
     if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
