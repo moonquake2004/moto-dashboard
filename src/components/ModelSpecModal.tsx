@@ -1,0 +1,151 @@
+import { ExternalLink, X } from 'lucide-react';
+import { useEffect } from 'react';
+import type { Brand, SpecsData } from '../types/moto';
+import { SPEC_GROUPS, specOf, specVal } from '../utils/specs';
+
+interface ModelSpecModalProps {
+  brand: Brand | null;
+  modelIndex: number | null;
+  specs: SpecsData | null;
+  inCompare: boolean;
+  onToggleCmp: (brandId: string, modelIndex: number) => void;
+  onClose: () => void;
+}
+
+export function ModelSpecModal({
+  brand,
+  modelIndex,
+  specs,
+  inCompare,
+  onToggleCmp,
+  onClose,
+}: ModelSpecModalProps) {
+  useEffect(() => {
+    if (!brand || modelIndex == null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [brand, modelIndex, onClose]);
+
+  if (!brand || modelIndex == null) return null;
+  const m = brand.models[modelIndex];
+  if (!m) return null;
+
+  const s = specOf(specs, brand.name, m.name);
+
+  return (
+    <div className="modal-wrap" role="dialog" aria-modal="true" aria-label={`${brand.name} ${m.name} 技术参数`}>
+      <div className="scrim" onClick={onClose} aria-hidden="true" />
+      <div className="modal-box narrow">
+        <div className="cm-head">
+          <h3 style={{ margin: 0, fontSize: 15.5 }}>
+            {brand.name} · {m.name}
+          </h3>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              className={`mini-btn ${inCompare ? 'on' : ''}`}
+              onClick={() => onToggleCmp(brand.id, modelIndex)}
+            >
+              {inCompare ? '✓ 已在对比栏' : '+ 加入对比'}
+            </button>
+            <button type="button" className="mini-btn" onClick={onClose}>
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+
+        <div className="cm-specbar">
+          <span>
+            参数版本：<b>{s?.variant || '尚未收录'}</b>
+          </span>
+          <span>
+            排量：<b>{m.cc ? `${m.cc} cc` : '—'}</b>
+          </span>
+          <span>
+            指导价：<b style={{ color: 'var(--amber)' }}>{m.price || '未公布'}</b>
+          </span>
+        </div>
+
+        {m.note && (
+          <div style={{ margin: '12px 18px 0', padding: '8px 12px', fontSize: 12.5, background: 'color-mix(in srgb, var(--amber) 10%, transparent)', borderLeft: '3px solid var(--amber)', borderRadius: 4 }}>
+            <b style={{ color: 'var(--amber)', marginRight: 8 }}>备注</b>
+            {m.note}
+          </div>
+        )}
+
+        <table className="cmp">
+          <tbody>
+            {s ? (
+              SPEC_GROUPS.map((grp) => (
+                <FragmentGroup key={grp.g} group={grp} spec={s} />
+              ))
+            ) : (
+              <tr>
+                <td className="rowh">收录状态</td>
+                <td style={{ color: 'var(--faint)' }}>
+                  该车型暂未收录详细技术参数，可点击下方官方来源链接核查。
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+
+        <div style={{ padding: '12px 18px', fontSize: 12, color: 'var(--muted)', display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+          {s?.src && (
+            <a href={s.src} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--blue)' }}>
+              {/58moto\.com/.test(s.src) ? '摩托范参数页' : '官网参数页'} <ExternalLink size={12} />
+            </a>
+          )}
+          {m.source && (
+            <a href={m.source} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--blue)' }}>
+              核实来源 <ExternalLink size={12} />
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FragmentGroup({
+  group,
+  spec,
+}: {
+  group: (typeof SPEC_GROUPS)[number];
+  spec: NonNullable<ReturnType<typeof specOf>>;
+}) {
+  return (
+    <>
+      <tr className="grp">
+        <td colSpan={2}>{group.g}</td>
+      </tr>
+      {group.rows.map((row) => {
+        const v = specVal(spec, row);
+        const subVal = row.sub ? spec[row.sub] : null;
+        const txt =
+          v == null
+            ? '—'
+            : typeof v === 'number'
+              ? `${row.digits != null ? v.toFixed(row.digits) : v}${row.u ? ` ${row.u}` : ''}`
+              : `${v}${row.u ? ` ${row.u}` : ''}`;
+        return (
+          <tr key={row.k}>
+            <td className="rowh">{row.l}</td>
+            <td style={{ color: v == null ? 'var(--faint)' : 'var(--ink)' }}>
+              {txt}
+              {subVal != null && (
+                <span style={{ display: 'block', fontSize: 11, color: 'var(--faint)' }}>
+                  {row.subPre}
+                  {String(subVal)} rpm
+                </span>
+              )}
+            </td>
+          </tr>
+        );
+      })}
+    </>
+  );
+}
