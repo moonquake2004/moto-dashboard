@@ -1,4 +1,6 @@
+import NumberFlow from '@number-flow/react';
 import { Cpu, Ruler, Sparkles } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import type { CompareRef, DashboardData, SpecsData } from '../types/moto';
 import {
@@ -12,6 +14,7 @@ import {
   type FootingPref,
   type WizardAnswers,
 } from '../utils/insights';
+import { SpotlightCard } from './SpotlightCard';
 
 interface SelectionStudioProps {
   data: DashboardData;
@@ -87,37 +90,45 @@ export function SelectionStudio({
 
         <div className="panel studio-shell">
           <div className="studio-tabs" role="tablist" aria-label="选车工作台模块">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'wizard'}
-              className={`chip-tab ${tab === 'wizard' ? 'on' : ''}`}
-              onClick={() => setTab('wizard')}
-            >
-              <Sparkles size={14} /> 分步选车向导
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'fit'}
-              className={`chip-tab ${tab === 'fit' ? 'on' : ''}`}
-              onClick={() => setTab('fit')}
-            >
-              <Ruler size={14} /> 身高座高适配器
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'hardware'}
-              className={`chip-tab ${tab === 'hardware' ? 'on' : ''}`}
-              onClick={() => setTab('hardware')}
-            >
-              <Cpu size={14} /> 机械与电控专题
-            </button>
+            {(
+              [
+                ['wizard', '分步选车向导', Sparkles],
+                ['fit', '身高座高适配器', Ruler],
+                ['hardware', '机械与电控专题', Cpu],
+              ] as const
+            ).map(([k, label, Icon]) => {
+              const active = tab === k;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`chip-tab studio-tab-btn ${active ? 'on' : ''}`}
+                  onClick={() => setTab(k)}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="studio-tab-pill"
+                      className="studio-tab-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  )}
+                  <Icon size={14} /> {label}
+                </button>
+              );
+            })}
           </div>
 
-          {/* TAB 1: Step-by-Step Decision Wizard */}
-          {tab === 'wizard' && (
+          <AnimatePresence mode="wait">
+            {tab === 'wizard' && (
+              <motion.div
+                key="wizard"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2 }}
+              >
             <div className="wizard-grid">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div>
@@ -235,13 +246,15 @@ export function SelectionStudio({
                         <b style={{ color: 'var(--ink)' }}>{step.title}</b>
                         <div style={{ color: 'var(--muted)', fontSize: 11.5 }}>{step.detail}</div>
                       </div>
-                      <span className="dm-pill good num">{step.remaining} 款</span>
+                      <span className="dm-pill good num">
+                        <NumberFlow value={step.remaining} /> 款
+                      </span>
                     </div>
                   ))}
                 </div>
 
                 {wizardResult.recommendations.map((rec, idx) => (
-                  <div key={`${rec.item.brand.id}-${rec.item.modelIndex}`} className="rec-card">
+                  <SpotlightCard key={`${rec.item.brand.id}-${rec.item.modelIndex}`} className="rec-card">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
                       <button
                         type="button"
@@ -262,14 +275,22 @@ export function SelectionStudio({
                         </span>
                       ))}
                     </div>
-                  </div>
+                  </SpotlightCard>
                 ))}
               </div>
             </div>
+              </motion.div>
           )}
 
           {/* TAB 2: Rider Fit & Seat Height Simulator */}
           {tab === 'fit' && (
+            <motion.div
+              key="fit"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2 }}
+            >
             <div className="fit-grid">
               <div style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 14, background: 'var(--bg2)' }}>
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 6 }}>
@@ -322,7 +343,7 @@ export function SelectionStudio({
 
               <div>
                 <div style={{ fontSize: 12.5, color: 'var(--muted)', marginBottom: 10 }}>
-                  共匹配 <b className="num" style={{ color: 'var(--accent)' }}>{fitModels.length}</b> 款适合 {riderHeight}cm 骑手的在售车型（按座高由低到高，展示前 18 款）：
+                  共匹配 <b className="num" style={{ color: 'var(--accent)' }}><NumberFlow value={fitModels.length} /></b> 款适合 {riderHeight}cm 骑手的在售车型（按座高由低到高，展示前 18 款）：
                 </div>
                 <div className="bd-table">
                   <table>
@@ -364,11 +385,18 @@ export function SelectionStudio({
                 </div>
               </div>
             </div>
+            </motion.div>
           )}
 
           {/* TAB 3: Mechanical & Electronics Atlas */}
           {tab === 'hardware' && (
-            <div>
+            <motion.div
+              key="hardware"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2 }}
+            >
               <div className="chips-row" style={{ marginTop: 0, marginBottom: 14 }}>
                 <button type="button" className={`chip-tab ${hwTab === 'cyl' ? 'on' : ''}`} onClick={() => setHwTab('cyl')}>
                   缸数入门门槛
@@ -384,7 +412,7 @@ export function SelectionStudio({
               {hwTab === 'cyl' && (
                 <div className="hw-grid">
                   {cylinderSummaries.map((g) => (
-                    <div key={g.label} className="hw-card">
+                    <SpotlightCard key={g.label} className="hw-card">
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                         <b style={{ fontSize: 15 }}>{g.label}</b>
                         <span className="dm-pill num">{g.count} 款</span>
@@ -405,7 +433,7 @@ export function SelectionStudio({
                       ) : (
                         <div style={{ marginTop: 8, fontSize: 12, color: 'var(--faint)' }}>暂无公开起售价</div>
                       )}
-                    </div>
+                    </SpotlightCard>
                   ))}
                 </div>
               )}
@@ -478,8 +506,9 @@ export function SelectionStudio({
                   </div>
                 </div>
               )}
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </div>
       </div>
     </section>

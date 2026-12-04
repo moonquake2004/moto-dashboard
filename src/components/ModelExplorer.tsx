@@ -1,3 +1,5 @@
+import { useAutoAnimate } from '@formkit/auto-animate/react';
+import NumberFlow from '@number-flow/react';
 import { Download, Filter, Heart, RotateCcw, Search, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Brand, CompareRef, DashboardData, FilterState, MotoModel, SpecQuickFilter, SpecsData } from '../types/moto';
@@ -15,6 +17,7 @@ import {
   modelFavKey,
 } from '../utils/filters';
 import { SPEC_QUICK_FILTERS, powerToWeight, specOf } from '../utils/specs';
+import { SpotlightCard } from './SpotlightCard';
 
 interface ModelExplorerProps {
   data: DashboardData;
@@ -83,6 +86,8 @@ export function ModelExplorer({
   onToast,
 }: ModelExplorerProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [brandsListRef] = useAutoAnimate<HTMLDivElement>({ duration: 220 });
+  const [tableBodyRef] = useAutoAnimate<HTMLTableSectionElement>({ duration: 180 });
 
   const { toks, items, shownModels } = useMemo(
     () => computeFilteredItems(data.brands, filters, favs, specs, favModels),
@@ -396,7 +401,7 @@ export function ModelExplorer({
 
           <div className="f-foot">
             <div className="result-line" role="status" aria-live="polite">
-              显示 <b className="num">{items.length}</b> 个品牌 · <b className="num">{shownModels}</b> 个型号
+              显示 <b className="num"><NumberFlow value={items.length} /></b> 个品牌 · <b className="num"><NumberFlow value={shownModels} /></b> 个型号
               {!filters.officialOnly && data.stats.parallelModelCount > 0 && (
                 <span style={{ color: 'var(--faint)' }}>
                   {' '}（含 {data.stats.parallelModelCount} 款平行进口）
@@ -496,11 +501,11 @@ export function ModelExplorer({
             </div>
           </div>
         ) : filters.view === 'brands' ? (
-          <div className="brand-list">
+          <div ref={brandsListRef} className="brand-list">
             {sortedBrands.map(({ b, models }) => {
               const faved = favs.includes(b.id);
               return (
-                <div
+                <SpotlightCard
                   key={b.id}
                   className="b-card"
                   style={{ ['--cat-c' as string]: CAT_COLOR[b.category] || 'var(--accent)' }}
@@ -550,7 +555,7 @@ export function ModelExplorer({
                     <b className="num">{models.length}</b>
                     <span>/ {b.modelCount} 款</span>
                   </div>
-                </div>
+                </SpotlightCard>
               );
             })}
           </div>
@@ -570,7 +575,7 @@ export function ModelExplorer({
                   <th>来源</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody ref={tableBodyRef}>
                 {modelRows.map(({ b, m, mi, kw }) => {
                   const sp = specOf(specs, b.name, m.name);
                   const inCmp = cmpHas(b.id, mi);

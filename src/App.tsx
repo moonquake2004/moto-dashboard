@@ -1,3 +1,5 @@
+import { useAutoAnimate } from '@formkit/auto-animate/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AboutQuality } from './components/AboutQuality';
 import { BrandDrawer } from './components/BrandDrawer';
@@ -71,6 +73,7 @@ export function App() {
   const [cmpOpen, setCmpOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
+  const [cmpChipsRef] = useAutoAnimate<HTMLDivElement>({ duration: 180 });
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -281,7 +284,7 @@ export function App() {
   const specBrand = specModalRef ? brandById[specModalRef.brandId] ?? null : null;
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <Navbar
         theme={theme}
         styleSkin={styleSkin}
@@ -297,8 +300,16 @@ export function App() {
         onJumpFav={() => applyAndJump({ cat: '收藏' }, '已切换到收藏的品牌')}
       />
 
-      {/* Focused Workspace Views: cuts homepage clutter while keeping every feature 1 click away */}
-      <main key={activeTab} className="view-enter" style={{ paddingTop: activeTab === 'discover' ? 0 : 'calc(var(--nav-h) + 12px)' }}>
+      {/* Focused Workspace Views with Motion transitions */}
+      <AnimatePresence mode="wait">
+        <motion.main
+          key={activeTab}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          style={{ paddingTop: activeTab === 'discover' ? 0 : 'calc(var(--nav-h) + 12px)' }}
+        >
         {activeTab === 'discover' && (
           <>
             <HeroTelemetry data={data} specs={specs} onSwitchTab={setActiveTab} />
@@ -372,52 +383,63 @@ export function App() {
             onInspectUnpriced={applyAndJump}
           />
         )}
-      </main>
+        </motion.main>
+      </AnimatePresence>
 
       {/* Floating Compare Bar */}
-      {cmp.length > 0 && (
-        <div className="cmp-bar" role="region" aria-label="待对比车型">
-          <span className="ch-lbl">对比 ({cmp.length}/4)</span>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', flex: 1 }}>
-            {cmp.map((c) => {
-              const b = brandById[c.brandId];
-              const m = b?.models[c.modelIndex];
-              if (!b || !m) return null;
-              return (
-                <span key={`${c.brandId}-${c.modelIndex}`} className="cmp-chip">
-                  <span>
-                    {b.name} {m.name}
+      <AnimatePresence>
+        {cmp.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 24, x: '-50%' }}
+            animate={{ opacity: 1, y: 0, x: '-50%' }}
+            exit={{ opacity: 0, y: 24, x: '-50%' }}
+            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+            className="cmp-bar"
+            role="region"
+            aria-label="待对比车型"
+          >
+            <span className="ch-lbl">对比 ({cmp.length}/4)</span>
+            <div ref={cmpChipsRef} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', flex: 1 }}>
+              {cmp.map((c) => {
+                const b = brandById[c.brandId];
+                const m = b?.models[c.modelIndex];
+                if (!b || !m) return null;
+                return (
+                  <span key={`${c.brandId}-${c.modelIndex}`} className="cmp-chip">
+                    <span>
+                      {b.name} {m.name}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`移出 ${m.name}`}
+                      onClick={() => toggleCmp(c.brandId, c.modelIndex)}
+                    >
+                      ✕
+                    </button>
                   </span>
-                  <button
-                    type="button"
-                    aria-label={`移出 ${m.name}`}
-                    onClick={() => toggleCmp(c.brandId, c.modelIndex)}
-                  >
-                    ✕
-                  </button>
-                </span>
-              );
-            })}
-          </div>
-          <button
-            type="button"
-            className="btn btn-primary"
-            style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}
-            disabled={cmp.length < 2}
-            onClick={() => setCmpOpen(true)}
-          >
-            {cmp.length < 2 ? '再选 1 款' : `开始对比 (${cmp.length})`}
-          </button>
-          <button
-            type="button"
-            className="mini-btn"
-            onClick={() => setCmp([])}
-            aria-label="清空对比"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}
+              disabled={cmp.length < 2}
+              onClick={() => setCmpOpen(true)}
+            >
+              {cmp.length < 2 ? '再选 1 款' : `开始对比 (${cmp.length})`}
+            </button>
+            <button
+              type="button"
+              className="mini-btn"
+              onClick={() => setCmp([])}
+              aria-label="清空对比"
+            >
+              ✕
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <BrandDrawer
         brand={drawerBrand}
@@ -483,11 +505,20 @@ export function App() {
         onToast={showToast}
       />
 
-      {toastMsg && (
-        <div className="toast" role="status">
-          {toastMsg}
-        </div>
-      )}
-    </>
+      <AnimatePresence>
+        {toastMsg && (
+          <motion.div
+            initial={{ opacity: 0, y: 12, x: '-50%' }}
+            animate={{ opacity: 1, y: 0, x: '-50%' }}
+            exit={{ opacity: 0, y: 8, x: '-50%' }}
+            transition={{ duration: 0.18 }}
+            className="toast"
+            role="status"
+          >
+            {toastMsg}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
   );
 }

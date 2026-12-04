@@ -1,6 +1,8 @@
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { useMemo, useState } from 'react';
 import type { Brand, DashboardData } from '../types/moto';
 import { CAT_COLOR } from '../utils/filters';
+import { SpotlightCard } from './SpotlightCard';
 
 interface BrandGarageProps {
   data: DashboardData;
@@ -16,6 +18,7 @@ function azLetter(b: Brand): string {
 
 export function BrandGarage({ data, favs, onToggleFav, onOpenBrand }: BrandGarageProps) {
   const [az, setAz] = useState('');
+  const [gridRef] = useAutoAnimate<HTMLDivElement>({ duration: 220 });
 
   const azCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -64,12 +67,13 @@ export function BrandGarage({ data, favs, onToggleFav, onOpenBrand }: BrandGarag
           ))}
         </div>
 
-        <div className="garage-grid">
+        <div ref={gridRef} className="garage-grid">
           {visibleBrands.map((b) => {
             const faved = favs.includes(b.id);
             return (
-              <div
+              <SpotlightCard
                 key={b.id}
+                tilt
                 className="g-card"
                 role="button"
                 tabIndex={0}
@@ -105,7 +109,7 @@ export function BrandGarage({ data, favs, onToggleFav, onOpenBrand }: BrandGarag
                   <span className="dot" style={{ background: CAT_COLOR[b.category] || 'var(--accent)' }} />
                   <span className="num">{b.modelCount} 款在售</span>
                 </div>
-              </div>
+              </SpotlightCard>
             );
           })}
         </div>

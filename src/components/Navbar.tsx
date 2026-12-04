@@ -1,4 +1,5 @@
 import { Moon, Search, Star, Sun } from 'lucide-react';
+import { motion } from 'motion/react';
 import type { DesignStyle } from './CommandPalette';
 
 export type WorkspaceTab = 'discover' | 'insights' | 'garage' | 'quality';
@@ -50,21 +51,31 @@ export function Navbar({
         </button>
 
         <nav className="nav-links" role="tablist" aria-label="主工作区切换">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === t.id}
-              className={`nav-tab-btn ${activeTab === t.id ? 'on' : ''}`}
-              onClick={() => {
-                onSelectTab(t.id);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
+          {TABS.map((t) => {
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`nav-tab-btn ${active ? 'on' : ''}`}
+                onClick={() => {
+                  onSelectTab(t.id);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="nav-tab-pill"
+                    className="nav-tab-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  />
+                )}
+                {t.label}
+              </button>
+            );
+          })}
         </nav>
 
         <div className="nav-act">
