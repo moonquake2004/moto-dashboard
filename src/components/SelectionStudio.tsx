@@ -83,9 +83,6 @@ export function SelectionStudio({
       <div className="wrap">
         <div className="sec-head">
           <h2>智能选车工作台</h2>
-          <div className="desc">
-            designme.dev 工作流交互 · 分步推理选车 · 身高座高模拟 · 缸数/传动/满配电控专题
-          </div>
         </div>
 
         <div className="panel studio-shell">

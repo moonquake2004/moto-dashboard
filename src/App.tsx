@@ -10,7 +10,7 @@ import { HeroTelemetry } from './components/HeroTelemetry';
 import { MarketOverview } from './components/MarketOverview';
 import { ModelExplorer } from './components/ModelExplorer';
 import { ModelSpecModal } from './components/ModelSpecModal';
-import { Navbar } from './components/Navbar';
+import { Navbar, type WorkspaceTab } from './components/Navbar';
 import { SelectionStudio } from './components/SelectionStudio';
 import { StructuralInsights } from './components/StructuralInsights';
 import type { Brand, CompareRef, DashboardData, FilterState, MonthlyData, SpecsData, VisitorStats } from './types/moto';
@@ -65,7 +65,7 @@ export function App() {
 
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [cmp, setCmp] = useState<CompareRef[]>([]);
-  const [activeSec, setActiveSec] = useState('studio');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('discover');
   const [drawerBrandId, setDrawerBrandId] = useState<string | null>(null);
   const [specModalRef, setSpecModalRef] = useState<CompareRef | null>(null);
   const [cmpOpen, setCmpOpen] = useState(false);
@@ -165,22 +165,6 @@ export function App() {
     syncUrlState(filters, cmp, drawerBrandId, specModalRef);
   }, [data, filters, cmp, drawerBrandId, specModalRef]);
 
-  // Scroll spy for navbar
-  useEffect(() => {
-    const ids = ['studio', 'market', 'charts', 'rank', 'budget', 'garage', 'explorer', 'about'];
-    const onScroll = () => {
-      const pos = window.scrollY + 100;
-      let cur = 'studio';
-      for (const id of ids) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top + window.scrollY <= pos) cur = id;
-      }
-      setActiveSec(cur);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
   const brandById = useMemo<Record<string, Brand>>(() => {
     const map: Record<string, Brand> = {};
     data?.brands.forEach((b) => {
@@ -267,7 +251,10 @@ export function App() {
   const applyAndJump = useCallback(
     (patch: Partial<FilterState>, msg: string) => {
       setFilters((prev) => ({ ...prev, ...patch }));
-      document.getElementById('explorer')?.scrollIntoView({ behavior: 'smooth' });
+      setActiveTab('discover');
+      setTimeout(() => {
+        document.getElementById('explorer')?.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
       showToast(msg);
     },
     [showToast],
@@ -298,73 +285,94 @@ export function App() {
       <Navbar
         theme={theme}
         styleSkin={styleSkin}
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         onChangeStyle={(s) => {
           setStyleSkin(s);
-          showToast(`已切换为 ${s === 'blueprint' ? 'Blueprint 蓝图' : s === 'soft' ? 'Soft 柔和' : 'Clean 极简'} 风格`);
+          showToast(`已切换为 ${s === 'blueprint' ? '蓝图' : s === 'soft' ? '柔和' : '极简'} 风格`);
         }}
         onOpenCmdk={() => setCmdkOpen(true)}
         favCount={favs.length}
-        activeSec={activeSec}
         onJumpFav={() => applyAndJump({ cat: '收藏' }, '已切换到收藏的品牌')}
       />
 
-      <HeroTelemetry data={data} specs={specs} />
-      <SelectionStudio
-        data={data}
-        specs={specs}
-        onOpenModel={(brandId, modelIndex) => setSpecModalRef({ brandId, modelIndex })}
-        onAddBatchCmp={addBatchCmp}
-      />
-      <MarketOverview data={data} monthly={monthly} />
-      <DistributionCharts data={data} activeType={filters.type} onApplyFilter={applyAndJump} />
-      <StructuralInsights
-        data={data}
-        specs={specs}
-        onApplyFilter={applyAndJump}
-        onOpenBrand={setDrawerBrandId}
-        onOpenModel={(brandId, modelIndex) => setSpecModalRef({ brandId, modelIndex })}
-      />
-      <BudgetExplorer
-        data={data}
-        specs={specs}
-        cmp={cmp}
-        onToggleCmp={toggleCmp}
-        onAddBatchCmp={addBatchCmp}
-        onOpenModel={(brandId, modelIndex) => setSpecModalRef({ brandId, modelIndex })}
-      />
-      <BrandGarage
-        data={data}
-        favs={favs}
-        onToggleFav={toggleFav}
-        onOpenBrand={setDrawerBrandId}
-      />
-      <ModelExplorer
-        data={data}
-        specs={specs}
-        filters={filters}
-        favs={favs}
-        favModels={favModels}
-        cmp={cmp}
-        brandById={brandById}
-        onChangeFilters={(patch) => setFilters((prev) => ({ ...prev, ...patch }))}
-        onResetFilters={() => {
-          setFilters(DEFAULT_FILTERS);
-          showToast('已重置全部筛选');
-        }}
-        onToggleFav={toggleFav}
-        onToggleFavModel={toggleFavModel}
-        onToggleCmp={toggleCmp}
-        onOpenBrand={setDrawerBrandId}
-        onOpenModel={(brandId, modelIndex) => setSpecModalRef({ brandId, modelIndex })}
-        onToast={showToast}
-      />
-      <AboutQuality
-        data={data}
-        specs={specs}
-        visitorStats={visitorStats}
-        onInspectUnpriced={applyAndJump}
-      />
+      {/* Focused Workspace Views: cuts homepage clutter while keeping every feature 1 click away */}
+      <main key={activeTab} className="view-enter" style={{ paddingTop: activeTab === 'discover' ? 0 : 'calc(var(--nav-h) + 12px)' }}>
+        {activeTab === 'discover' && (
+          <>
+            <HeroTelemetry data={data} specs={specs} onSwitchTab={setActiveTab} />
+            <SelectionStudio
+              data={data}
+              specs={specs}
+              onOpenModel={(brandId, modelIndex) => setSpecModalRef({ brandId, modelIndex })}
+              onAddBatchCmp={addBatchCmp}
+            />
+            <ModelExplorer
+              data={data}
+              specs={specs}
+              filters={filters}
+              favs={favs}
+              favModels={favModels}
+              cmp={cmp}
+              brandById={brandById}
+              onChangeFilters={(patch) => setFilters((prev) => ({ ...prev, ...patch }))}
+              onResetFilters={() => {
+                setFilters(DEFAULT_FILTERS);
+                showToast('已重置全部筛选');
+              }}
+              onToggleFav={toggleFav}
+              onToggleFavModel={toggleFavModel}
+              onToggleCmp={toggleCmp}
+              onOpenBrand={setDrawerBrandId}
+              onOpenModel={(brandId, modelIndex) => setSpecModalRef({ brandId, modelIndex })}
+              onToast={showToast}
+            />
+          </>
+        )}
+
+        {activeTab === 'insights' && (
+          <>
+            <MarketOverview data={data} monthly={monthly} />
+            <DistributionCharts data={data} activeType={filters.type} onApplyFilter={applyAndJump} />
+            <StructuralInsights
+              data={data}
+              specs={specs}
+              onApplyFilter={applyAndJump}
+              onOpenBrand={setDrawerBrandId}
+              onOpenModel={(brandId, modelIndex) => setSpecModalRef({ brandId, modelIndex })}
+            />
+          </>
+        )}
+
+        {activeTab === 'garage' && (
+          <>
+            <BudgetExplorer
+              data={data}
+              specs={specs}
+              cmp={cmp}
+              onToggleCmp={toggleCmp}
+              onAddBatchCmp={addBatchCmp}
+              onOpenModel={(brandId, modelIndex) => setSpecModalRef({ brandId, modelIndex })}
+            />
+            <BrandGarage
+              data={data}
+              favs={favs}
+              onToggleFav={toggleFav}
+              onOpenBrand={setDrawerBrandId}
+            />
+          </>
+        )}
+
+        {activeTab === 'quality' && (
+          <AboutQuality
+            data={data}
+            specs={specs}
+            visitorStats={visitorStats}
+            onInspectUnpriced={applyAndJump}
+          />
+        )}
+      </main>
 
       {/* Floating Compare Bar */}
       {cmp.length > 0 && (
@@ -449,7 +457,13 @@ export function App() {
         onClose={() => setCmdkOpen(false)}
         onOpenBrand={setDrawerBrandId}
         onOpenModel={(brandId, modelIndex) => setSpecModalRef({ brandId, modelIndex })}
-        onJumpSection={(id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}
+        onJumpSection={(id) => {
+          if (id === 'studio' || id === 'explorer') setActiveTab('discover');
+          else if (id === 'market' || id === 'charts' || id === 'rank') setActiveTab('insights');
+          else if (id === 'budget' || id === 'garage') setActiveTab('garage');
+          else if (id === 'about') setActiveTab('quality');
+          setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 60);
+        }}
         onSetStyle={(s) => {
           setStyleSkin(s);
           showToast(`已切换为 ${s === 'blueprint' ? 'Blueprint 蓝图' : s === 'soft' ? 'Soft 柔和' : 'Clean 极简'} 风格`);

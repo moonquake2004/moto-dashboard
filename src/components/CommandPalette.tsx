@@ -65,7 +65,7 @@ export function CommandPalette({
           key: 'act-blueprint',
           kind: 'action',
           title: '切换 Blueprint 工程蓝图皮肤',
-          subtitle: 'designme.dev 蓝图网格 + 等宽遥测风格',
+          subtitle: '工程蓝图网格 + 等宽遥测风格',
           badge: '风格',
           onSelect: () => onSetStyle('blueprint'),
         },

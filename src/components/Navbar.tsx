@@ -1,52 +1,72 @@
 import { Moon, Search, Star, Sun } from 'lucide-react';
 import type { DesignStyle } from './CommandPalette';
 
+export type WorkspaceTab = 'discover' | 'insights' | 'garage' | 'quality';
+
 interface Props {
   theme: 'dark' | 'light';
   styleSkin: DesignStyle;
+  activeTab: WorkspaceTab;
+  onSelectTab: (tab: WorkspaceTab) => void;
   onToggleTheme: () => void;
   onChangeStyle: (s: DesignStyle) => void;
   onOpenCmdk: () => void;
   favCount: number;
-  activeSec: string;
   onJumpFav: () => void;
 }
 
-const NAV_ITEMS = [
-  { id: 'studio', label: '选车工作台' },
-  { id: 'market', label: '市场大盘' },
-  { id: 'charts', label: '车型分布' },
-  { id: 'rank', label: '结构洞察' },
-  { id: 'budget', label: '预算横评' },
-  { id: 'garage', label: '品牌车库' },
-  { id: 'explorer', label: '型号浏览器' },
-  { id: 'about', label: '数据质量' },
+const TABS: { id: WorkspaceTab; label: string }[] = [
+  { id: 'discover', label: '选车大厅' },
+  { id: 'insights', label: '市场洞察' },
+  { id: 'garage', label: '预算与车库' },
+  { id: 'quality', label: '数据质量' },
 ];
 
 export function Navbar({
   theme,
   styleSkin,
+  activeTab,
+  onSelectTab,
   onToggleTheme,
   onChangeStyle,
   onOpenCmdk,
   favCount,
-  activeSec,
   onJumpFav,
 }: Props) {
   return (
     <header className="nav">
       <div className="nav-in">
-        <a href="#top" className="brandmark">
+        <button
+          type="button"
+          className="brandmark"
+          style={{ border: 'none', background: 'transparent', color: 'inherit', padding: 0 }}
+          onClick={() => {
+            onSelectTab('discover');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        >
           <span className="flag" />
           MOTO GRID <small>250CC+</small>
-        </a>
-        <nav className="nav-links" aria-label="主导航">
-          {NAV_ITEMS.map((item) => (
-            <a key={item.id} href={`#${item.id}`} className={activeSec === item.id ? 'on' : ''}>
-              {item.label}
-            </a>
+        </button>
+
+        <nav className="nav-links" role="tablist" aria-label="主工作区切换">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === t.id}
+              className={`nav-tab-btn ${activeTab === t.id ? 'on' : ''}`}
+              onClick={() => {
+                onSelectTab(t.id);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
+              {t.label}
+            </button>
           ))}
         </nav>
+
         <div className="nav-act">
           <button
             type="button"
@@ -59,7 +79,7 @@ export function Navbar({
             <kbd>⌘K</kbd>
           </button>
 
-          <div className="skin-switch" role="group" aria-label="designme 风格切换">
+          <div className="skin-switch" role="group" aria-label="界面风格切换">
             {(['blueprint', 'soft', 'clean'] as DesignStyle[]).map((skin) => (
               <button
                 key={skin}
