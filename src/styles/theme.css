@@ -2779,3 +2779,266 @@ body.cmp-on {
   background: var(--ink);
   z-index: -1;
 }
+
+/* ========================================================================
+   High-Impact Motorsport Motion: Perspective Grid, Border Beam, Marquee
+   ======================================================================== */
+.hero-grid-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9) 15%, transparent 95%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9) 15%, transparent 95%);
+}
+
+.hero-grid-plane {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  top: -30%;
+  bottom: -40%;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--accent) 20%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--accent) 20%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px;
+  transform: perspective(540px) rotateX(56deg);
+  transform-origin: center top;
+  animation: gridScroll 5s linear infinite;
+  opacity: 0.45;
+}
+
+@keyframes gridScroll {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 48px;
+  }
+}
+
+/* Magic UI style traveling Border Beam */
+@property --beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.border-beam {
+  position: relative;
+  border: 1px solid transparent !important;
+  background-clip: padding-box;
+}
+
+.border-beam::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 0deg,
+    transparent 255deg,
+    var(--accent) 305deg,
+    var(--amber) 340deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: beamSpin 4.2s linear infinite;
+  z-index: 3;
+}
+
+@keyframes beamSpin {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+
+/* Tachometer Hero Panel */
+.tacho-panel {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(14px);
+  border-radius: 18px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+}
+
+.tacho-body {
+  display: grid;
+  grid-template-columns: 205px minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px 18px;
+  align-items: center;
+}
+
+.tacho-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tacho-stat {
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.tacho-stat .k-label {
+  font-size: 10.5px;
+  color: var(--faint);
+  font-weight: 700;
+}
+
+.tacho-stat .k-val {
+  font-size: 21px;
+  font-weight: 850;
+  margin-top: 2px;
+}
+
+.tacho-stat.hot .k-val {
+  color: var(--accent);
+}
+
+/* Infinite Brand Logo Marquee */
+.mq-shell {
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg2) 85%, transparent);
+  padding: 12px 0;
+}
+
+.mq-track {
+  display: flex;
+  width: max-content;
+  animation: mqSlide 46s linear infinite;
+}
+
+.mq-shell:hover .mq-track {
+  animation-play-state: paused;
+}
+
+.mq-group {
+  display: flex;
+  gap: 12px;
+  padding-right: 12px;
+}
+
+@keyframes mqSlide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.mq-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mq-item:hover {
+  transform: translateY(-2px) scale(1.04);
+  border-color: var(--accent);
+  box-shadow: 0 6px 18px rgba(255, 74, 31, 0.22);
+}
+
+.mq-logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--logo-bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 3px;
+}
+
+.mq-logo.dark {
+  background: #1c222d;
+}
+
+.mq-logo img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.mq-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.mq-text small {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.mq-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 64px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.mq-fade.left {
+  left: 0;
+  background: linear-gradient(to right, var(--bg), transparent);
+}
+
+.mq-fade.right {
+  right: 0;
+  background: linear-gradient(to left, var(--bg), transparent);
+}
+
+/* Stronger Spotlight & Hover Lift */
+.spotlight-card::after {
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    var(--spot-color, rgba(255, 74, 31, 0.28)),
+    transparent 65%
+  );
+}
+
+.b-card:hover,
+.g-card:hover,
+.rec-card:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line2));
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34), 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+@media (max-width: 640px) {
+  .tacho-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-grid-plane,
+  .border-beam::before,
+  .mq-track {
+    animation: none !important;
+  }
+}

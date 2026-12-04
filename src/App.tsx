@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AboutQuality } from './components/AboutQuality';
 import { BrandDrawer } from './components/BrandDrawer';
 import { BrandGarage } from './components/BrandGarage';
+import { BrandMarquee } from './components/BrandMarquee';
 import { BudgetExplorer } from './components/BudgetExplorer';
 import { CommandPalette, type DesignStyle } from './components/CommandPalette';
 import { CompareModal } from './components/CompareModal';
@@ -313,6 +314,7 @@ export function App() {
         {activeTab === 'discover' && (
           <>
             <HeroTelemetry data={data} specs={specs} onSwitchTab={setActiveTab} />
+            <BrandMarquee brands={data.brands} onOpenBrand={setDrawerBrandId} />
             <SelectionStudio
               data={data}
               specs={specs}

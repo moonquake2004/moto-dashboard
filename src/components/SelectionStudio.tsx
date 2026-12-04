@@ -254,7 +254,11 @@ export function SelectionStudio({
                 </div>
 
                 {wizardResult.recommendations.map((rec, idx) => (
-                  <SpotlightCard key={`${rec.item.brand.id}-${rec.item.modelIndex}`} className="rec-card">
+                  <SpotlightCard
+                    key={`${rec.item.brand.id}-${rec.item.modelIndex}`}
+                    className={`rec-card${idx === 0 ? ' border-beam' : ''}`}
+                    tilt
+                  >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
                       <button
                         type="button"
