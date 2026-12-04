@@ -1,7 +1,9 @@
+import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import type { Brand, DashboardData, FilterState, MotoModel, SpecsData } from '../types/moto';
 import { CAT_COLOR, PRICE_RANGES, RANGE_BY_KEY, TYPE_COLOR, inPrice } from '../utils/filters';
 import { powerToWeight, specOf } from '../utils/specs';
+import { SpotlightCard } from './SpotlightCard';
 
 interface Props {
   data: DashboardData;
@@ -237,7 +239,7 @@ export function StructuralInsights({ data, specs, onApplyFilter, onOpenBrand, on
 
         {/* Fix Bug #2: Clicking a brand pill filters by BOTH brandId AND type/price! */}
         <div className="rk-grid">
-          <div className="panel rk-card">
+          <SpotlightCard className="panel rk-card">
             <h3>各车身类别 · 型号数 TOP3 品牌</h3>
             <div className="cs">点击具体品牌 → 精准筛出该品牌在此类别的车型</div>
             <div style={{ marginTop: 10 }}>
@@ -248,9 +250,11 @@ export function StructuralInsights({ data, specs, onApplyFilter, onOpenBrand, on
                     <div className="rk-key">{t}</div>
                     <div className="rk-list">
                       {tops.map((x, idx) => (
-                        <button
+                        <motion.button
                           key={x.id}
                           type="button"
+                          whileHover={{ y: -2, scale: 1.04 }}
+                          whileTap={{ scale: 0.96 }}
                           className={`rk p${idx + 1}`}
                           onClick={() =>
                             onApplyFilter(
@@ -262,16 +266,16 @@ export function StructuralInsights({ data, specs, onApplyFilter, onOpenBrand, on
                           <span className="no">{idx + 1}</span>
                           <span>{x.name}</span>
                           <span className="cnt num">{x.n}</span>
-                        </button>
+                        </motion.button>
                       ))}
                     </div>
                   </div>
                 );
               })}
             </div>
-          </div>
+          </SpotlightCard>
 
-          <div className="panel rk-card">
+          <SpotlightCard className="panel rk-card">
             <h3>各价格带 · 型号数 TOP5 品牌</h3>
             <div className="cs">点击具体品牌 → 精准筛出该品牌在此价格带的车型</div>
             <div style={{ marginTop: 10 }}>
@@ -282,9 +286,11 @@ export function StructuralInsights({ data, specs, onApplyFilter, onOpenBrand, on
                     <div className="rk-key">{r.label}</div>
                     <div className="rk-list">
                       {tops.map((x, idx) => (
-                        <button
+                        <motion.button
                           key={x.id}
                           type="button"
+                          whileHover={{ y: -2, scale: 1.04 }}
+                          whileTap={{ scale: 0.96 }}
                           className={`rk p${idx + 1}`}
                           onClick={() =>
                             onApplyFilter(
@@ -296,18 +302,18 @@ export function StructuralInsights({ data, specs, onApplyFilter, onOpenBrand, on
                           <span className="no">{idx + 1}</span>
                           <span>{x.name}</span>
                           <span className="cnt num">{x.n}</span>
-                        </button>
+                        </motion.button>
                       ))}
                     </div>
                   </div>
                 );
               })}
             </div>
-          </div>
+          </SpotlightCard>
         </div>
 
         {/* Pivot Matrix */}
-        <div className="panel rk-card" style={{ marginTop: 14 }}>
+        <SpotlightCard className="panel rk-card" style={{ marginTop: 14 }}>
           <h3>交叉透视矩阵</h3>
           <div className="cs">点格子按组合筛选；点行/列合计自动清空另一维度，避免旧筛选残留</div>
           <div className="chips-row" role="tablist">
@@ -317,21 +323,39 @@ export function StructuralInsights({ data, specs, onApplyFilter, onOpenBrand, on
                 ['type-bucket', '类别 × 排量段'],
                 ['price-bucket', '价格档 × 排量段'],
               ] as [PivotMode, string][]
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={pivotMode === k}
-                className={`chip-tab ${pivotMode === k ? 'on' : ''}`}
-                onClick={() => setPivotMode(k)}
-              >
-                {label}
-              </button>
-            ))}
+            ).map(([k, label]) => {
+              const active = pivotMode === k;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`chip-tab studio-tab-btn ${active ? 'on' : ''}`}
+                  onClick={() => setPivotMode(k)}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="pivot-tab-pill"
+                      className="studio-tab-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  )}
+                  {label}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="mx-wrap">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={pivotMode}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18 }}
+              className="mx-wrap"
+            >
             <table className="mx">
               <thead>
                 <tr>
@@ -381,11 +405,12 @@ export function StructuralInsights({ data, specs, onApplyFilter, onOpenBrand, on
                 </tr>
               </tbody>
             </table>
-          </div>
-        </div>
+            </motion.div>
+          </AnimatePresence>
+        </SpotlightCard>
 
-        {/* Theme-aware Brand Positioning Scatter Plot (Fixes Bug #7!) */}
-        <div className="panel rk-card" style={{ marginTop: 14 }}>
+        {/* Theme-aware Brand Positioning Scatter Plot */}
+        <SpotlightCard className="panel rk-card border-beam" style={{ marginTop: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
             <div>
               <h3>品牌定位图 · 起售价 × 最大排量</h3>
@@ -433,7 +458,7 @@ export function StructuralInsights({ data, specs, onApplyFilter, onOpenBrand, on
               </g>
             ))}
 
-            {scatter.map((p) => {
+            {scatter.map((p, idx) => {
               const r = 4 + Math.sqrt(p.n) * 2.5;
               const cx = X(p.lp);
               const cy = Y(p.cc);
@@ -446,12 +471,26 @@ export function StructuralInsights({ data, specs, onApplyFilter, onOpenBrand, on
                   onMouseEnter={() => setHoverBrandId(p.b.id)}
                   onClick={() => onOpenBrand(p.b.id)}
                 >
-                  <circle
+                  {active && (
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={r + 7}
+                      fill="none"
+                      stroke={c}
+                      strokeWidth={1.6}
+                      opacity={0.55}
+                    />
+                  )}
+                  <motion.circle
                     cx={cx}
                     cy={cy}
-                    r={active ? r + 2 : r}
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ duration: 0.35, delay: idx * 0.012 }}
+                    r={active ? r + 2.5 : r}
                     fill={c}
-                    fillOpacity={active ? 0.95 : 0.76}
+                    fillOpacity={active ? 0.96 : 0.76}
                     stroke={active ? 'var(--ink)' : c}
                     strokeWidth={active ? 2 : 1.3}
                   />
@@ -477,10 +516,10 @@ export function StructuralInsights({ data, specs, onApplyFilter, onOpenBrand, on
             <line x1={padL} x2={W - padR} y1={padT + ih} y2={padT + ih} stroke="var(--faint)" />
             <line x1={padL} x2={padL} y1={padT} y2={padT + ih} stroke="var(--faint)" />
           </svg>
-        </div>
+        </SpotlightCard>
 
         {/* New: Model-level Price × Power / Power-to-Weight Scatter Plot */}
-        <div className="panel rk-card" style={{ marginTop: 14 }}>
+        <SpotlightCard className="panel rk-card border-beam" style={{ marginTop: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
             <div>
               <h3>车型性价比图 · 起售价 × {scatterMetric === 'kw' ? '最大功率 (kW)' : '推重比 (kW/100kg)'}</h3>
@@ -582,7 +621,7 @@ export function StructuralInsights({ data, specs, onApplyFilter, onOpenBrand, on
             <line x1={padL} x2={W - padR} y1={padT + ih} y2={padT + ih} stroke="var(--faint)" />
             <line x1={padL} x2={padL} y1={padT} y2={padT + ih} stroke="var(--faint)" />
           </svg>
-        </div>
+        </SpotlightCard>
       </div>
     </section>
   );

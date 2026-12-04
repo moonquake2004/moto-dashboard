@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import NumberFlow from '@number-flow/react';
+import { motion } from 'motion/react';
+import { useEffect, useState } from 'react';
 import type { DashboardData, MonthlyData } from '../types/moto';
+import { SpotlightCard } from './SpotlightCard';
 
 interface Props {
   data: DashboardData;
@@ -9,6 +12,12 @@ interface Props {
 export function MarketOverview({ data, monthly }: Props) {
   const { market } = data;
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   const rows = (monthly?.series || []).filter(
     (r) => r && r.month && Number.isFinite(r.prod) && Number.isFinite(r.sales),
@@ -48,197 +57,252 @@ export function MarketOverview({ data, monthly }: Props) {
         </div>
 
         <div className="market-grid">
-          {market.items.map((it) => (
-            <div key={it.label} className="panel mcard">
-              <div className="m-label">{it.label}</div>
-              <div className="m-val num">
-                {it.value}
-                <small>{it.unit}</small>
-                {it.delta && <span className="m-delta">{it.delta}</span>}
-              </div>
-              <div className="m-note">{it.note}</div>
-            </div>
-          ))}
+          {market.items.map((it, idx) => {
+            const numVal = parseFloat(it.value) || 0;
+            const dec = it.value.includes('.') ? (it.value.split('.')[1]?.length || 1) : 0;
+            return (
+              <motion.div
+                key={it.label}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <SpotlightCard className="panel mcard" tilt>
+                  <div className="m-label">{it.label}</div>
+                  <div className="m-val num">
+                    <NumberFlow
+                      value={mounted ? numVal : 0}
+                      format={dec > 0 ? { minimumFractionDigits: dec, maximumFractionDigits: dec } : undefined}
+                    />
+                    <small>{it.unit}</small>
+                    {it.delta && <span className="m-delta">{it.delta}</span>}
+                  </div>
+                  <div className="m-note">{it.note}</div>
+                </SpotlightCard>
+              </motion.div>
+            );
+          })}
         </div>
 
         <div className="leaders-grid">
-          <div className="panel leaders">
-            <h3>250cc 以上销量前五企业</h3>
-            {market.leaders250.map((name, i) => (
-              <div key={name} className="lead-row">
-                <span className="lead-rank num">{i + 1}</span>
-                <span>{name}</span>
-              </div>
-            ))}
-          </div>
-          <div className="panel leaders">
-            <h3>500cc 以上销量前五企业</h3>
-            {market.leaders500.map((name, i) => (
-              <div key={name} className="lead-row">
-                <span className="lead-rank num">{i + 1}</span>
-                <span>{name}</span>
-              </div>
-            ))}
-            <div className="src-note">
-              来源：{market.leadersSource}；{market.source}
-            </div>
-          </div>
+          {[
+            { title: '250cc 以上销量前五企业', list: market.leaders250, note: '' },
+            {
+              title: '500cc 以上销量前五企业',
+              list: market.leaders500,
+              note: `来源：${market.leadersSource}；${market.source}`,
+            },
+          ].map((panel, pIdx) => (
+            <motion.div
+              key={panel.title}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.38, delay: 0.16 + pIdx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <SpotlightCard className="panel leaders">
+                <h3>{panel.title}</h3>
+                {panel.list.map((name, i) => (
+                  <motion.div
+                    key={name}
+                    className="lead-row"
+                    whileHover={{ x: 4 }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                  >
+                    <span className="lead-rank num">{i + 1}</span>
+                    <span>{name}</span>
+                  </motion.div>
+                ))}
+                {panel.note && <div className="src-note">{panel.note}</div>}
+              </SpotlightCard>
+            </motion.div>
+          ))}
         </div>
 
         {rows.length > 0 && last && peak && (
-          <div className="panel trend">
-            <div className="trend-head">
-              <div>
-                <h3>250cc+ 月度产销趋势</h3>
-                <div className="cs">
-                  {monthly?.scope} · {rows[0].month} — {last.month}（{rows.length} 个月）
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.42, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <SpotlightCard className="panel trend border-beam">
+              <div className="trend-head">
+                <div>
+                  <h3>250cc+ 月度产销趋势</h3>
+                  <div className="cs">
+                    {monthly?.scope} · {rows[0].month} — {last.month}（{rows.length} 个月）
+                  </div>
+                </div>
+                <div className="trend-kpis">
+                  <div className="tk">
+                    <b className="num">
+                      <NumberFlow value={mounted ? sumSales : 0} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} />
+                    </b>
+                    <span>累计销量 万辆</span>
+                  </div>
+                  <div className="tk">
+                    <b className="num">
+                      <NumberFlow value={mounted ? last.sales : 0} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} />
+                    </b>
+                    <span>
+                      {parseInt(last.month.slice(5), 10)} 月销量 · 同比{' '}
+                      <span className={last.yoySales >= 0 ? 'pos' : 'neg'}>
+                        {last.yoySales > 0 ? '+' : ''}
+                        {last.yoySales.toFixed(2)}%
+                      </span>
+                    </span>
+                  </div>
+                  <div className="tk">
+                    <b className="num">{parseInt(peak.month.slice(5), 10)} 月</b>
+                    <span>峰值 {peak.sales.toFixed(2)} 万辆</span>
+                  </div>
+                  {ratio != null && (
+                    <div className="tk">
+                      <b className="num">
+                        <NumberFlow value={mounted ? ratio : 0} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} />%
+                      </b>
+                      <span>达 {market.year} 全年</span>
+                    </div>
+                  )}
                 </div>
               </div>
-              <div className="trend-kpis">
-                <div className="tk">
-                  <b className="num">{sumSales.toFixed(2)}</b>
-                  <span>累计销量 万辆</span>
-                </div>
-                <div className="tk">
-                  <b className="num">{last.sales.toFixed(2)}</b>
-                  <span>
-                    {parseInt(last.month.slice(5), 10)} 月销量 · 同比{' '}
-                    <span className={last.yoySales >= 0 ? 'pos' : 'neg'}>
-                      {last.yoySales > 0 ? '+' : ''}
-                      {last.yoySales.toFixed(2)}%
+
+              <div
+                style={{
+                  minHeight: 26,
+                  fontSize: 12,
+                  color: 'var(--muted)',
+                  marginBottom: 4,
+                  display: 'flex',
+                  gap: 14,
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                }}
+              >
+                {hovered ? (
+                  <>
+                    <span className="dm-pill good">
+                      {hovered.month.slice(0, 4)} 年 {parseInt(hovered.month.slice(5), 10)} 月
                     </span>
-                  </span>
-                </div>
-                <div className="tk">
-                  <b className="num">{parseInt(peak.month.slice(5), 10)} 月</b>
-                  <span>峰值 {peak.sales.toFixed(2)} 万辆</span>
-                </div>
-                {ratio != null && (
-                  <div className="tk">
-                    <b className="num">{ratio.toFixed(1)}%</b>
-                    <span>达 {market.year} 全年</span>
-                  </div>
+                    <span>
+                      产量 <b className="num" style={{ color: 'var(--ink)' }}>{hovered.prod.toFixed(2)}</b> 万辆（同比{' '}
+                      <span className={hovered.yoyProd >= 0 ? 'pos' : 'neg'}>
+                        {hovered.yoyProd > 0 ? '+' : ''}
+                        {hovered.yoyProd.toFixed(2)}%
+                      </span>
+                      ）
+                    </span>
+                    <span>
+                      销量 <b className="num" style={{ color: 'var(--ink)' }}>{hovered.sales.toFixed(2)}</b> 万辆（同比{' '}
+                      <span className={hovered.yoySales >= 0 ? 'pos' : 'neg'}>
+                        {hovered.yoySales > 0 ? '+' : ''}
+                        {hovered.yoySales.toFixed(2)}%
+                      </span>
+                      ）
+                    </span>
+                  </>
+                ) : (
+                  <span style={{ color: 'var(--faint)' }}>悬停或点击柱状图查看单月产销与同比数据</span>
                 )}
               </div>
-            </div>
 
-            {/* Dynamic hover info bar (Fixes Bug #7: dynamic year parsing from r.month!) */}
-            <div
-              style={{
-                minHeight: 24,
-                fontSize: 12,
-                color: 'var(--muted)',
-                marginBottom: 4,
-                display: 'flex',
-                gap: 14,
-                flexWrap: 'wrap',
-              }}
-            >
-              {hovered ? (
-                <>
-                  <b style={{ color: 'var(--ink)' }}>
-                    {hovered.month.slice(0, 4)} 年 {parseInt(hovered.month.slice(5), 10)} 月
-                  </b>
-                  <span>产量 {hovered.prod.toFixed(2)} 万辆（同比 {hovered.yoyProd > 0 ? '+' : ''}{hovered.yoyProd.toFixed(2)}%）</span>
-                  <span>销量 {hovered.sales.toFixed(2)} 万辆（同比 {hovered.yoySales > 0 ? '+' : ''}{hovered.yoySales.toFixed(2)}%）</span>
-                </>
-              ) : (
-                <span style={{ color: 'var(--faint)' }}>悬停或点击柱状图查看单月产销与同比数据</span>
-              )}
-            </div>
-
-            <svg
-              viewBox={`0 0 ${W} ${H}`}
-              className="svg-chart"
-              role="img"
-              aria-label={`${rows[0].month} 至 ${last.month} 250cc+ 月度产销趋势`}
-              onMouseLeave={() => setHoverIdx(null)}
-            >
-              {gridTicks.map((g) => (
-                <g key={g}>
-                  <line
-                    x1={padL}
-                    x2={W - padR}
-                    y1={y(g)}
-                    y2={y(g)}
-                    stroke="var(--line2)"
-                    strokeDasharray="3 4"
-                    opacity={0.55}
-                  />
-                  <text x={padL - 7} y={y(g) + 3} textAnchor="end" fill="var(--faint)" fontSize={10}>
-                    {g}
-                  </text>
-                </g>
-              ))}
-
-              {rows.map((r, i) => {
-                const cx = padL + step * (i + 0.5);
-                const xg = cx - barW - 2;
-                const xs = cx + 2;
-                const isHover = hoverIdx === i;
-                return (
-                  <g
-                    key={r.month}
-                    onMouseEnter={() => setHoverIdx(i)}
-                    onClick={() => setHoverIdx(i)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <rect
-                      x={cx - step / 2}
-                      y={padT}
-                      width={step}
-                      height={ih}
-                      fill={isHover ? 'var(--surface2)' : 'transparent'}
-                      opacity={isHover ? 0.55 : 0}
+              <svg
+                viewBox={`0 0 ${W} ${H}`}
+                className="svg-chart"
+                role="img"
+                aria-label={`${rows[0].month} 至 ${last.month} 250cc+ 月度产销趋势`}
+                onMouseLeave={() => setHoverIdx(null)}
+              >
+                {gridTicks.map((g) => (
+                  <g key={g}>
+                    <line
+                      x1={padL}
+                      x2={W - padR}
+                      y1={y(g)}
+                      y2={y(g)}
+                      stroke="var(--line2)"
+                      strokeDasharray="3 4"
+                      opacity={0.55}
                     />
-                    <rect
-                      x={xg}
-                      y={y(r.prod)}
-                      width={barW}
-                      height={Math.max(1, (r.prod / maxVal) * ih)}
-                      fill="var(--jv)"
-                      fillOpacity={isHover ? 0.95 : 0.72}
-                      rx={2}
-                    />
-                    <rect
-                      x={xs}
-                      y={y(r.sales)}
-                      width={barW}
-                      height={Math.max(1, (r.sales / maxVal) * ih)}
-                      fill="var(--dom)"
-                      fillOpacity={isHover ? 1 : 0.88}
-                      rx={2}
-                    />
-                    {(i === rows.length - 1 || isHover) && (
-                      <text x={cx} y={y(Math.max(r.prod, r.sales)) - 5} textAnchor="middle" fill="var(--ink)" fontSize={10.5} fontWeight={700}>
-                        {r.sales.toFixed(2)}
-                      </text>
-                    )}
-                    <text x={cx} y={H - 8} textAnchor="middle" fill="var(--faint)" fontSize={10}>
-                      {parseInt(r.month.slice(5), 10)}月
+                    <text x={padL - 7} y={y(g) + 3} textAnchor="end" fill="var(--faint)" fontSize={10}>
+                      {g}
                     </text>
                   </g>
-                );
-              })}
+                ))}
 
-              <line x1={padL} x2={W - padR} y1={padT + ih} y2={padT + ih} stroke="var(--faint)" />
-              <line x1={padL} x2={padL} y1={padT} y2={padT + ih} stroke="var(--faint)" />
-            </svg>
+                {rows.map((r, i) => {
+                  const cx = padL + step * (i + 0.5);
+                  const xg = cx - barW - 2;
+                  const xs = cx + 2;
+                  const isHover = hoverIdx === i;
+                  const hProd = Math.max(1, (r.prod / maxVal) * ih);
+                  const hSales = Math.max(1, (r.sales / maxVal) * ih);
+                  const baseY = padT + ih;
+                  return (
+                    <g
+                      key={r.month}
+                      onMouseEnter={() => setHoverIdx(i)}
+                      onClick={() => setHoverIdx(i)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <rect
+                        x={cx - step / 2}
+                        y={padT}
+                        width={step}
+                        height={ih}
+                        fill={isHover ? 'var(--surface2)' : 'transparent'}
+                        opacity={isHover ? 0.65 : 0}
+                      />
+                      <motion.rect
+                        x={xg}
+                        width={barW}
+                        fill="var(--jv)"
+                        fillOpacity={isHover ? 1 : 0.72}
+                        rx={2.5}
+                        initial={{ y: baseY, height: 0 }}
+                        animate={{ y: y(r.prod), height: hProd }}
+                        transition={{ duration: 0.55, delay: 0.08 + i * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                      />
+                      <motion.rect
+                        x={xs}
+                        width={barW}
+                        fill="var(--dom)"
+                        fillOpacity={isHover ? 1 : 0.88}
+                        rx={2.5}
+                        initial={{ y: baseY, height: 0 }}
+                        animate={{ y: y(r.sales), height: hSales }}
+                        transition={{ duration: 0.55, delay: 0.12 + i * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                      />
+                      {(i === rows.length - 1 || isHover) && (
+                        <text x={cx} y={y(Math.max(r.prod, r.sales)) - 5} textAnchor="middle" fill="var(--ink)" fontSize={10.5} fontWeight={700}>
+                          {r.sales.toFixed(2)}
+                        </text>
+                      )}
+                      <text x={cx} y={H - 8} textAnchor="middle" fill={isHover ? 'var(--ink)' : 'var(--faint)'} fontWeight={isHover ? 700 : 400} fontSize={10}>
+                        {parseInt(r.month.slice(5), 10)}月
+                      </text>
+                    </g>
+                  );
+                })}
 
-            <div className="legend-row">
-              <span>
-                <i style={{ background: 'var(--jv)' }} />
-                产量
-              </span>
-              <span>
-                <i style={{ background: 'var(--dom)' }} />
-                销量
-              </span>
-              <span style={{ color: 'var(--faint)' }}>
-                单位：万辆 · 来源：中国摩托车商会（抓取于 {monthly?.lastFetched}）
-              </span>
-            </div>
-          </div>
+                <line x1={padL} x2={W - padR} y1={padT + ih} y2={padT + ih} stroke="var(--faint)" />
+                <line x1={padL} x2={padL} y1={padT} y2={padT + ih} stroke="var(--faint)" />
+              </svg>
+
+              <div className="legend-row">
+                <span>
+                  <i style={{ background: 'var(--jv)' }} />
+                  产量
+                </span>
+                <span>
+                  <i style={{ background: 'var(--dom)' }} />
+                  销量
+                </span>
+                <span style={{ color: 'var(--faint)' }}>
+                  单位：万辆 · 来源：中国摩托车商会（抓取于 {monthly?.lastFetched}）
+                </span>
+              </div>
+            </SpotlightCard>
+          </motion.div>
         )}
       </div>
     </section>
