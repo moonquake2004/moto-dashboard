@@ -42,7 +42,11 @@ export function DistributionCharts({ data, activeType, onApplyFilter }: Props) {
               <span className="bar-track">
                 <motion.span
                   className="bar-fill"
-                  style={{ width: `${(val / max) * 100}%`, background: colorFn(k, idx) }}
+                  style={{
+                    width: `${Math.max(4, (val / max) * 100)}%`,
+                    backgroundColor: colorFn(k, idx),
+                    ['--bar-c' as string]: colorFn(k, idx),
+                  }}
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: 1 }}
                   transition={{ duration: 0.55, delay: 0.05 + idx * 0.04, ease: [0.22, 1, 0.36, 1] }}

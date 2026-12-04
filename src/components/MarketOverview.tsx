@@ -179,7 +179,7 @@ export function MarketOverview({ data, monthly }: Props) {
                 }}
               >
                 {hovered ? (
-                  <>
+                  <div className="glass-pill">
                     <span className="dm-pill good">
                       {hovered.month.slice(0, 4)} 年 {parseInt(hovered.month.slice(5), 10)} 月
                     </span>
@@ -199,9 +199,9 @@ export function MarketOverview({ data, monthly }: Props) {
                       </span>
                       ）
                     </span>
-                  </>
+                  </div>
                 ) : (
-                  <span style={{ color: 'var(--faint)' }}>悬停或点击柱状图查看单月产销与同比数据</span>
+                  <span style={{ color: 'var(--faint)' }}>悬停或点击液态玻璃柱体查看单月产销与同比</span>
                 )}
               </div>
 
@@ -212,6 +212,26 @@ export function MarketOverview({ data, monthly }: Props) {
                 aria-label={`${rows[0].month} 至 ${last.month} 250cc+ 月度产销趋势`}
                 onMouseLeave={() => setHoverIdx(null)}
               >
+                <defs>
+                  <linearGradient id="glassProd" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.95" />
+                    <stop offset="35%" stopColor="#4d9fff" stopOpacity="0.72" />
+                    <stop offset="100%" stopColor="#1e40af" stopOpacity="0.45" />
+                  </linearGradient>
+                  <linearGradient id="glassSales" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#ffb224" stopOpacity="0.98" />
+                    <stop offset="35%" stopColor="#ff4a1f" stopOpacity="0.82" />
+                    <stop offset="100%" stopColor="#9a1b00" stopOpacity="0.52" />
+                  </linearGradient>
+                  <linearGradient id="glassShine" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.55" />
+                    <stop offset="55%" stopColor="#ffffff" stopOpacity="0.08" />
+                    <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+                  </linearGradient>
+                  <filter id="glassGlow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#ff4a1f" floodOpacity="0.28" />
+                  </filter>
+                </defs>
                 {gridTicks.map((g) => (
                   <g key={g}>
                     <line
@@ -255,22 +275,47 @@ export function MarketOverview({ data, monthly }: Props) {
                       <motion.rect
                         x={xg}
                         width={barW}
-                        fill="var(--jv)"
-                        fillOpacity={isHover ? 1 : 0.72}
-                        rx={2.5}
+                        fill="url(#glassProd)"
+                        stroke="rgba(255,255,255,0.45)"
+                        strokeWidth={0.8}
+                        fillOpacity={isHover ? 1 : 0.88}
+                        rx={5}
                         initial={{ y: baseY, height: 0 }}
                         animate={{ y: y(r.prod), height: hProd }}
-                        transition={{ duration: 0.55, delay: 0.08 + i * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                        transition={{ type: 'spring', bounce: 0, duration: 0.5, delay: 0.06 + i * 0.035 }}
+                      />
+                      <motion.rect
+                        x={xg + 2}
+                        width={Math.max(2, barW * 0.32)}
+                        fill="url(#glassShine)"
+                        rx={3}
+                        initial={{ y: baseY, height: 0 }}
+                        animate={{ y: y(r.prod) + 2, height: Math.max(0, hProd - 4) }}
+                        transition={{ type: 'spring', bounce: 0, duration: 0.5, delay: 0.06 + i * 0.035 }}
+                        style={{ pointerEvents: 'none' }}
                       />
                       <motion.rect
                         x={xs}
                         width={barW}
-                        fill="var(--dom)"
-                        fillOpacity={isHover ? 1 : 0.88}
-                        rx={2.5}
+                        fill="url(#glassSales)"
+                        stroke="rgba(255,255,255,0.52)"
+                        strokeWidth={0.8}
+                        filter={isHover ? 'url(#glassGlow)' : undefined}
+                        fillOpacity={isHover ? 1 : 0.92}
+                        rx={5}
                         initial={{ y: baseY, height: 0 }}
                         animate={{ y: y(r.sales), height: hSales }}
-                        transition={{ duration: 0.55, delay: 0.12 + i * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                        transition={{ type: 'spring', bounce: 0, duration: 0.5, delay: 0.1 + i * 0.035 }}
+                      />
+                      <motion.rect
+                        x={xs + 2}
+                        width={Math.max(2, barW * 0.32)}
+                        fill="url(#glassShine)"
+                        rx={3}
+                        initial={{ y: baseY, height: 0 }}
+                        animate={{ y: y(r.sales) + 2, height: Math.max(0, hSales - 4) }}
+                        transition={{ type: 'spring', bounce: 0, duration: 0.5, delay: 0.1 + i * 0.035 }}
+                        style={{ pointerEvents: 'none' }}
                       />
                       {(i === rows.length - 1 || isHover) && (
                         <text x={cx} y={y(Math.max(r.prod, r.sales)) - 5} textAnchor="middle" fill="var(--ink)" fontSize={10.5} fontWeight={700}>
