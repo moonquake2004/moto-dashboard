@@ -313,7 +313,7 @@ export function App() {
         >
         {activeTab === 'discover' && (
           <>
-            <HeroTelemetry data={data} specs={specs} onSwitchTab={setActiveTab} />
+            <HeroTelemetry data={data} specs={specs} onSwitchTab={setActiveTab} onOpenBrand={setDrawerBrandId} />
             <BrandMarquee brands={data.brands} onOpenBrand={setDrawerBrandId} />
             <SelectionStudio
               data={data}

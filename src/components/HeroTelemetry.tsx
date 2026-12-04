@@ -10,9 +10,16 @@ interface Props {
   data: DashboardData;
   specs: SpecsData | null;
   onSwitchTab: (tab: WorkspaceTab) => void;
+  onOpenBrand: (brandId: string) => void;
 }
 
-export function HeroTelemetry({ data, specs, onSwitchTab }: Props) {
+const TOP3_MAKERS = [
+  { rank: 1, name: '春风动力', brandId: 'cfmoto', share: '22.8%' },
+  { rank: 2, name: '钱江摩托', brandId: 'qjmotor', share: '15.5%' },
+  { rank: 3, name: '隆鑫无极', brandId: 'voge', share: '12.2%' },
+];
+
+export function HeroTelemetry({ data, specs, onSwitchTab, onOpenBrand }: Props) {
   const { stats, market, meta } = data;
   const specCount = specs?.models ? Object.keys(specs.models).length : 0;
   const [mounted, setMounted] = useState(false);
@@ -226,6 +233,28 @@ export function HeroTelemetry({ data, specs, onSwitchTab }: Props) {
                       <small style={{ fontSize: 11, marginLeft: 2, color: 'var(--muted)' }}>{k.unit}</small>
                     </div>
                   </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 2025 大排量内销 TOP3 厂商（合计 CR3 50.5%） */}
+            <div className="tacho-leaders">
+              <div className="tl-head">
+                <span>{market.year} 全年销量 TOP3 厂商（内销 CR3 50.5%）</span>
+                <span style={{ color: 'var(--faint)' }}>点击看车型</span>
+              </div>
+              <div className="tl-list">
+                {TOP3_MAKERS.map((m) => (
+                  <button
+                    key={m.brandId}
+                    type="button"
+                    className={`tl-item r${m.rank}`}
+                    onClick={() => onOpenBrand(m.brandId)}
+                  >
+                    <span className="tl-rank num">#{m.rank}</span>
+                    <span className="tl-name">{m.name}</span>
+                    <span className="tl-share num">{m.share}</span>
+                  </button>
                 ))}
               </div>
             </div>
