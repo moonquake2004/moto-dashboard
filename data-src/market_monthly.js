@@ -4,16 +4,16 @@ window.MOTO_MONTHLY = {
  "scope": "排量 250ml 以上（不含 250ml），燃油摩托车，产销单位「万辆」",
  "source": "中国摩托车商会 · 月度摩托车行业运行报告",
  "sourceUrl": "https://www.cccmp.com/tongjishuju/",
- "asOf": "2026-09",
- "lastFetched": "2026-11-13",
+ "asOf": "2026-10",
+ "lastFetched": "2026-12-04",
  "years": [
   2026
  ],
  "yearly": {
   "2026": {
-   "months": 9,
-   "prod": 84.84,
-   "sales": 84.91
+   "months": 10,
+   "prod": 95.18,
+   "sales": 93.84
   }
  },
  "series": [
@@ -106,6 +106,16 @@ window.MOTO_MONTHLY = {
    "url": "https://www.cccmp.com/tongjishuju/1938.html",
    "title": "9 月摩托车行业产销两旺 出口高景气拉动产业稳步向好",
    "published": "2026-10-21"
+  },
+  {
+   "prod": 10.31,
+   "sales": 8.9,
+   "yoyProd": 61.85,
+   "yoySales": 46.08,
+   "month": "2026-10",
+   "url": "https://www.cccmp.com/tongjishuju/",
+   "title": "10 月摩托车行业运行平稳，250ml 以上产销同比大幅增长",
+   "published": "2026-11-18"
   }
  ]
 };
