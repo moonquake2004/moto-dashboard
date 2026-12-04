@@ -1,16 +1,19 @@
 import { ExternalLink, Heart, Share2, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { Brand, SpecsData } from '../types/moto';
+import { estimateRangeKm, findPriceTwins } from '../utils/insights';
 import { SPEC_GROUPS, specOf, specVal } from '../utils/specs';
 
 interface ModelSpecModalProps {
   brand: Brand | null;
   modelIndex: number | null;
+  allBrands: Brand[];
   specs: SpecsData | null;
   inCompare: boolean;
   isFavModel: boolean;
   onToggleCmp: (brandId: string, modelIndex: number) => void;
   onToggleFavModel: (brandId: string, modelName: string) => void;
+  onSelectModel: (brandId: string, modelIndex: number) => void;
   onToast: (msg: string) => void;
   onClose: () => void;
 }
@@ -18,11 +21,13 @@ interface ModelSpecModalProps {
 export function ModelSpecModal({
   brand,
   modelIndex,
+  allBrands,
   specs,
   inCompare,
   isFavModel,
   onToggleCmp,
   onToggleFavModel,
+  onSelectModel,
   onToast,
   onClose,
 }: ModelSpecModalProps) {
@@ -35,11 +40,17 @@ export function ModelSpecModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [brand, modelIndex, onClose]);
 
-  if (!brand || modelIndex == null) return null;
-  const m = brand.models[modelIndex];
-  if (!m) return null;
+  const m = brand && modelIndex != null ? brand.models[modelIndex] : null;
+  const s = brand && m ? specOf(specs, brand.name, m.name) : null;
 
-  const s = specOf(specs, brand.name, m.name);
+  const twins = useMemo(() => {
+    if (!brand || !m) return [];
+    return findPriceTwins(allBrands, specs, brand, m, 4);
+  }, [allBrands, specs, brand, m]);
+
+  if (!brand || modelIndex == null || !m) return null;
+
+  const range = estimateRangeKm(typeof s?.tank === 'number' ? s.tank : null, m.cc);
 
   return (
     <div className="modal-wrap" role="dialog" aria-modal="true" aria-label={`${brand.name} ${m.name} 技术参数`}>
@@ -92,11 +103,16 @@ export function ModelSpecModal({
             参数版本：<b>{s?.variant || '尚未收录'}</b>
           </span>
           <span>
-            排量：<b>{m.cc ? `${m.cc} cc` : '—'}</b>
+            排量：<b className="num">{m.cc ? `${m.cc} cc` : '—'}</b>
           </span>
           <span>
-            指导价：<b style={{ color: 'var(--amber)' }}>{m.price || '未公布'}</b>
+            指导价：<b className="num" style={{ color: 'var(--amber)' }}>{m.price || '未公布'}</b>
           </span>
+          {range && (
+            <span>
+              参考续航：<b className="num" style={{ color: 'var(--mint)' }}>约 {range.minKm}–{range.maxKm} km</b>
+            </span>
+          )}
         </div>
 
         {m.note && (
@@ -122,6 +138,64 @@ export function ModelSpecModal({
             )}
           </tbody>
         </table>
+
+        {/* Price-Twin & Spec Inline Diff */}
+        {twins.length > 0 && (
+          <div className="diff-section">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
+              <b style={{ fontSize: 13 }}>同价位竞品与平替（Inline Diff · ±18% 价格带）</b>
+              <span style={{ fontSize: 11, color: 'var(--faint)' }}>绿色表示更有优势</span>
+            </div>
+            {twins.map((tw) => {
+              const { item } = tw;
+              return (
+                <div key={`${item.brand.id}-${item.modelIndex}`} className="diff-row">
+                  <div>
+                    <button
+                      type="button"
+                      className="t-name-btn"
+                      onClick={() => onSelectModel(item.brand.id, item.modelIndex)}
+                    >
+                      {item.brand.name} {item.model.name}
+                    </button>
+                    <span style={{ fontSize: 11.5, color: 'var(--muted)', marginLeft: 8 }}>
+                      {item.model.type} · {item.model.price || '—'}
+                    </span>
+                    <div className="chips-row" style={{ marginTop: 5 }}>
+                      {tw.priceDiff !== 0 && (
+                        <span className={`dm-pill ${tw.priceDiff < 0 ? 'good' : 'warn'}`}>
+                          {tw.priceDiff < 0 ? `便宜 ¥${Math.abs(tw.priceDiff)}` : `贵 ¥${tw.priceDiff}`}
+                        </span>
+                      )}
+                      {tw.kwDiff != null && tw.kwDiff !== 0 && (
+                        <span className={`dm-pill ${tw.kwDiff > 0 ? 'good' : 'bad'}`}>
+                          功率 {tw.kwDiff > 0 ? `+${tw.kwDiff}` : tw.kwDiff} kW
+                        </span>
+                      )}
+                      {tw.weightDiff != null && tw.weightDiff !== 0 && (
+                        <span className={`dm-pill ${tw.weightDiff < 0 ? 'good' : 'warn'}`}>
+                          车重 {tw.weightDiff > 0 ? `+${tw.weightDiff}` : tw.weightDiff} kg
+                        </span>
+                      )}
+                      {tw.extraFeatures.map((f) => (
+                        <span key={f} className="dm-pill good">
+                          +{f}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="mini-btn"
+                    onClick={() => onToggleCmp(item.brand.id, item.modelIndex)}
+                  >
+                    + 加入对比
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         <div style={{ padding: '12px 18px', fontSize: 12, color: 'var(--muted)', display: 'flex', gap: 14, flexWrap: 'wrap' }}>
           {s?.src && (

@@ -2,6 +2,7 @@ import { Share2, X } from 'lucide-react';
 import { useEffect } from 'react';
 import type { Brand, CompareRef, SpecsData } from '../types/moto';
 import { bandOf } from '../utils/filters';
+import { RADAR_AXES, computeRadarScores, estimateRangeKm } from '../utils/insights';
 import { SPEC_GROUPS, specOf, specVal } from '../utils/specs';
 
 interface CompareModalProps {
@@ -14,7 +15,7 @@ interface CompareModalProps {
   onToast: (msg: string) => void;
 }
 
-const BAR_COLORS = ['var(--accent)', 'var(--blue)', 'var(--mint)', 'var(--imp)'];
+const BAR_COLORS = ['#ff4a1f', '#4d9fff', '#2fd6a3', '#b78cff'];
 
 export function CompareModal({
   open,
@@ -51,7 +52,18 @@ export function CompareModal({
   const ccs = items.map((x) => x.m.cc).filter((n): n is number => n != null);
   const maxC = ccs.length ? Math.max(...ccs) : null;
 
-  // Visual metrics for quick comparison bars
+  const radarScores = computeRadarScores(items.map((x) => ({ model: x.m, spec: x.s })));
+
+  // Radar SVG geometry
+  const CX = 130;
+  const CY = 120;
+  const R = 84;
+  const angleFor = (idx: number) => (-Math.PI / 2) + (idx * 2 * Math.PI) / RADAR_AXES.length;
+  const pointFor = (idx: number, ratio: number) => {
+    const a = angleFor(idx);
+    return `${(CX + Math.cos(a) * R * ratio).toFixed(1)},${(CY + Math.sin(a) * R * ratio).toFixed(1)}`;
+  };
+
   const visualMetrics: { label: string; unit: string; values: (number | null)[] }[] = [
     { label: '最大功率', unit: 'kW', values: items.map((x) => (typeof x.s?.kw === 'number' ? x.s.kw : null)) },
     { label: '最大扭矩', unit: 'N·m', values: items.map((x) => (typeof x.s?.nm === 'number' ? x.s.nm : null)) },
@@ -62,7 +74,11 @@ export function CompareModal({
         x.s?.kw && x.s?.weight ? Number(((x.s.kw / x.s.weight) * 100).toFixed(2)) : null,
       ),
     },
-    { label: '起售价', unit: '万元', values: items.map((x) => (x.m.priceMin != null ? Number((x.m.priceMin / 10000).toFixed(2)) : null)) },
+    {
+      label: '起售价',
+      unit: '万元',
+      values: items.map((x) => (x.m.priceMin != null ? Number((x.m.priceMin / 10000).toFixed(2)) : null)),
+    },
   ];
 
   const shareCompare = async () => {
@@ -79,7 +95,7 @@ export function CompareModal({
       <div className="scrim" onClick={onClose} aria-hidden="true" />
       <div className="modal-box">
         <div className="cm-head">
-          <h3 style={{ margin: 0, fontSize: 15.5 }}>车型可视化横评（{items.length} 款）</h3>
+          <h3 style={{ margin: 0, fontSize: 15.5 }}>车型六维横评（{items.length} 款）</h3>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
               type="button"
@@ -95,34 +111,75 @@ export function CompareModal({
           </div>
         </div>
 
-        {/* Visual Metric Comparison Bars */}
-        <div className="vis-cmp">
-          {visualMetrics.map((metric) => {
-            const nums = metric.values.filter((v): v is number => v != null);
-            const max = Math.max(...nums, 1);
-            return (
-              <div key={metric.label} className="vis-card">
-                <h4>
-                  {metric.label}（{metric.unit}）
-                </h4>
-                {items.map((it, idx) => {
-                  const val = metric.values[idx];
-                  const pct = val != null ? Math.max(6, (val / max) * 100) : 0;
-                  return (
-                    <div key={`${it.b.id}-${it.mi}`} className="vis-row">
-                      <div className="vis-row-top">
-                        <span>{it.m.name}</span>
-                        <b className="num">{val != null ? val : '—'}</b>
+        {/* Hexagonal Radar Chart + Bar Metrics */}
+        <div className="radar-wrap">
+          <div>
+            <svg viewBox="0 0 260 240" style={{ width: '100%', display: 'block' }} role="img" aria-label="六维能力雷达图">
+              {[0.33, 0.66, 1].map((ring) => (
+                <polygon
+                  key={ring}
+                  points={RADAR_AXES.map((_, idx) => pointFor(idx, ring)).join(' ')}
+                  fill="none"
+                  stroke="var(--line2)"
+                  strokeDasharray={ring < 1 ? '2 3' : undefined}
+                />
+              ))}
+              {RADAR_AXES.map((axis, idx) => {
+                const a = angleFor(idx);
+                const x2 = CX + Math.cos(a) * R;
+                const y2 = CY + Math.sin(a) * R;
+                const lx = CX + Math.cos(a) * (R + 22);
+                const ly = CY + Math.sin(a) * (R + 16);
+                return (
+                  <g key={axis.key}>
+                    <line x1={CX} y1={CY} x2={x2} y2={y2} stroke="var(--line)" />
+                    <text x={lx} y={ly + 3} textAnchor="middle" fill="var(--muted)" fontSize={10}>
+                      {axis.label}
+                    </text>
+                  </g>
+                );
+              })}
+              {radarScores.map((scores, idx) => (
+                <polygon
+                  key={idx}
+                  points={scores.map((sc, ax) => pointFor(ax, Math.max(0.15, sc / 100))).join(' ')}
+                  fill={BAR_COLORS[idx % BAR_COLORS.length]}
+                  fillOpacity={0.18}
+                  stroke={BAR_COLORS[idx % BAR_COLORS.length]}
+                  strokeWidth={2}
+                />
+              ))}
+            </svg>
+          </div>
+
+          <div className="vis-cmp" style={{ padding: 0, border: 'none', background: 'transparent' }}>
+            {visualMetrics.map((metric) => {
+              const nums = metric.values.filter((v): v is number => v != null);
+              const max = Math.max(...nums, 1);
+              return (
+                <div key={metric.label} className="vis-card">
+                  <h4>
+                    {metric.label}（{metric.unit}）
+                  </h4>
+                  {items.map((it, idx) => {
+                    const val = metric.values[idx];
+                    const pct = val != null ? Math.max(6, (val / max) * 100) : 0;
+                    return (
+                      <div key={`${it.b.id}-${it.mi}`} className="vis-row">
+                        <div className="vis-row-top">
+                          <span>{it.m.name}</span>
+                          <b className="num">{val != null ? val : '—'}</b>
+                        </div>
+                        <div className="vis-track">
+                          <div className="vis-fill" style={{ width: `${pct}%`, background: BAR_COLORS[idx % BAR_COLORS.length] }} />
+                        </div>
                       </div>
-                      <div className="vis-track">
-                        <div className="vis-fill" style={{ width: `${pct}%`, background: BAR_COLORS[idx % BAR_COLORS.length] }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })}
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         <table className="cmp">
@@ -174,6 +231,17 @@ export function CompareModal({
                   <td key={`${x.b.id}-${x.mi}`} className={isBest ? 'best' : ''}>
                     <span className="num">{x.m.cc ? `${x.m.cc} cc` : '—'}</span>
                     {isBest && <span className="best-tag">最大</span>}
+                  </td>
+                );
+              })}
+            </tr>
+            <tr>
+              <td className="rowh">参考续航</td>
+              {items.map((x) => {
+                const rg = estimateRangeKm(typeof x.s?.tank === 'number' ? x.s.tank : null, x.m.cc);
+                return (
+                  <td key={`${x.b.id}-${x.mi}`} className="num" style={{ color: rg ? 'var(--mint)' : 'var(--faint)' }}>
+                    {rg ? `约 ${rg.minKm}–${rg.maxKm} km` : '—'}
                   </td>
                 );
               })}

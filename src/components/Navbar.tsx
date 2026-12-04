@@ -1,14 +1,19 @@
-import { Moon, Star, Sun } from 'lucide-react';
+import { Moon, Search, Star, Sun } from 'lucide-react';
+import type { DesignStyle } from './CommandPalette';
 
 interface Props {
   theme: 'dark' | 'light';
+  styleSkin: DesignStyle;
   onToggleTheme: () => void;
+  onChangeStyle: (s: DesignStyle) => void;
+  onOpenCmdk: () => void;
   favCount: number;
   activeSec: string;
   onJumpFav: () => void;
 }
 
 const NAV_ITEMS = [
+  { id: 'studio', label: '选车工作台' },
   { id: 'market', label: '市场大盘' },
   { id: 'charts', label: '车型分布' },
   { id: 'rank', label: '结构洞察' },
@@ -18,13 +23,22 @@ const NAV_ITEMS = [
   { id: 'about', label: '数据质量' },
 ];
 
-export function Navbar({ theme, onToggleTheme, favCount, activeSec, onJumpFav }: Props) {
+export function Navbar({
+  theme,
+  styleSkin,
+  onToggleTheme,
+  onChangeStyle,
+  onOpenCmdk,
+  favCount,
+  activeSec,
+  onJumpFav,
+}: Props) {
   return (
     <header className="nav">
       <div className="nav-in">
         <a href="#top" className="brandmark">
           <span className="flag" />
-          MOTO GRID <small>250CC+ v2</small>
+          MOTO GRID <small>250CC+</small>
         </a>
         <nav className="nav-links" aria-label="主导航">
           {NAV_ITEMS.map((item) => (
@@ -34,6 +48,30 @@ export function Navbar({ theme, onToggleTheme, favCount, activeSec, onJumpFav }:
           ))}
         </nav>
         <div className="nav-act">
+          <button
+            type="button"
+            className="cmdk-btn"
+            onClick={onOpenCmdk}
+            title="全局快捷搜索（Cmd+K / Ctrl+K）"
+          >
+            <Search size={14} />
+            <span>快搜</span>
+            <kbd>⌘K</kbd>
+          </button>
+
+          <div className="skin-switch" role="group" aria-label="designme 风格切换">
+            {(['blueprint', 'soft', 'clean'] as DesignStyle[]).map((skin) => (
+              <button
+                key={skin}
+                type="button"
+                className={styleSkin === skin ? 'on' : ''}
+                onClick={() => onChangeStyle(skin)}
+              >
+                {skin === 'blueprint' ? '蓝图' : skin === 'soft' ? '柔和' : '极简'}
+              </button>
+            ))}
+          </div>
+
           <button
             className="icon-btn"
             type="button"

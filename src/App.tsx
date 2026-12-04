@@ -3,6 +3,7 @@ import { AboutQuality } from './components/AboutQuality';
 import { BrandDrawer } from './components/BrandDrawer';
 import { BrandGarage } from './components/BrandGarage';
 import { BudgetExplorer } from './components/BudgetExplorer';
+import { CommandPalette, type DesignStyle } from './components/CommandPalette';
 import { CompareModal } from './components/CompareModal';
 import { DistributionCharts } from './components/DistributionCharts';
 import { HeroTelemetry } from './components/HeroTelemetry';
@@ -10,6 +11,7 @@ import { MarketOverview } from './components/MarketOverview';
 import { ModelExplorer } from './components/ModelExplorer';
 import { ModelSpecModal } from './components/ModelSpecModal';
 import { Navbar } from './components/Navbar';
+import { SelectionStudio } from './components/SelectionStudio';
 import { StructuralInsights } from './components/StructuralInsights';
 import type { Brand, CompareRef, DashboardData, FilterState, MonthlyData, SpecsData, VisitorStats } from './types/moto';
 import { DEFAULT_FILTERS, modelFavKey, parseInitialUrlState, syncUrlState } from './utils/filters';
@@ -49,9 +51,21 @@ export function App() {
     }
   });
 
+  const [styleSkin, setStyleSkin] = useState<DesignStyle>(() => {
+    try {
+      const saved = localStorage.getItem('moto-style');
+      if (saved === 'blueprint' || saved === 'soft' || saved === 'clean') return saved;
+    } catch {
+      // ignore
+    }
+    return 'blueprint';
+  });
+
+  const [cmdkOpen, setCmdkOpen] = useState(false);
+
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [cmp, setCmp] = useState<CompareRef[]>([]);
-  const [activeSec, setActiveSec] = useState('market');
+  const [activeSec, setActiveSec] = useState('studio');
   const [drawerBrandId, setDrawerBrandId] = useState<string | null>(null);
   const [specModalRef, setSpecModalRef] = useState<CompareRef | null>(null);
   const [cmpOpen, setCmpOpen] = useState(false);
@@ -72,6 +86,26 @@ export function App() {
       // ignore
     }
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.dataset.style = styleSkin;
+    try {
+      localStorage.setItem('moto-style', styleSkin);
+    } catch {
+      // ignore
+    }
+  }, [styleSkin]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdkOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     document.body.classList.toggle('cmp-on', cmp.length > 0);
@@ -133,10 +167,10 @@ export function App() {
 
   // Scroll spy for navbar
   useEffect(() => {
-    const ids = ['market', 'charts', 'rank', 'budget', 'garage', 'explorer', 'about'];
+    const ids = ['studio', 'market', 'charts', 'rank', 'budget', 'garage', 'explorer', 'about'];
     const onScroll = () => {
       const pos = window.scrollY + 100;
-      let cur = 'market';
+      let cur = 'studio';
       for (const id of ids) {
         const el = document.getElementById(id);
         if (el && el.getBoundingClientRect().top + window.scrollY <= pos) cur = id;
@@ -263,13 +297,25 @@ export function App() {
     <>
       <Navbar
         theme={theme}
+        styleSkin={styleSkin}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onChangeStyle={(s) => {
+          setStyleSkin(s);
+          showToast(`已切换为 ${s === 'blueprint' ? 'Blueprint 蓝图' : s === 'soft' ? 'Soft 柔和' : 'Clean 极简'} 风格`);
+        }}
+        onOpenCmdk={() => setCmdkOpen(true)}
         favCount={favs.length}
         activeSec={activeSec}
         onJumpFav={() => applyAndJump({ cat: '收藏' }, '已切换到收藏的品牌')}
       />
 
       <HeroTelemetry data={data} specs={specs} />
+      <SelectionStudio
+        data={data}
+        specs={specs}
+        onOpenModel={(brandId, modelIndex) => setSpecModalRef({ brandId, modelIndex })}
+        onAddBatchCmp={addBatchCmp}
+      />
       <MarketOverview data={data} monthly={monthly} />
       <DistributionCharts data={data} activeType={filters.type} onApplyFilter={applyAndJump} />
       <StructuralInsights
@@ -377,6 +423,7 @@ export function App() {
       <ModelSpecModal
         brand={specBrand}
         modelIndex={specModalRef?.modelIndex ?? null}
+        allBrands={data.brands}
         specs={specs}
         inCompare={
           specModalRef
@@ -390,8 +437,23 @@ export function App() {
         }
         onToggleCmp={toggleCmp}
         onToggleFavModel={toggleFavModel}
+        onSelectModel={(brandId, modelIndex) => setSpecModalRef({ brandId, modelIndex })}
         onToast={showToast}
         onClose={() => setSpecModalRef(null)}
+      />
+
+      <CommandPalette
+        open={cmdkOpen}
+        data={data}
+        specs={specs}
+        onClose={() => setCmdkOpen(false)}
+        onOpenBrand={setDrawerBrandId}
+        onOpenModel={(brandId, modelIndex) => setSpecModalRef({ brandId, modelIndex })}
+        onJumpSection={(id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}
+        onSetStyle={(s) => {
+          setStyleSkin(s);
+          showToast(`已切换为 ${s === 'blueprint' ? 'Blueprint 蓝图' : s === 'soft' ? 'Soft 柔和' : 'Clean 极简'} 风格`);
+        }}
       />
 
       <CompareModal
