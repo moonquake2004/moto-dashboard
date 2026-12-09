@@ -1,10 +1,38 @@
+import { motion } from 'motion/react';
 import type { DashboardData, FilterState, SpecsData, VisitorStats } from '../types/moto';
+import { AnimatedNumber } from './AnimatedNumber';
+import { LiquidGlassCard } from './LiquidGlassCard';
 
 interface AboutQualityProps {
   data: DashboardData;
   specs: SpecsData | null;
   visitorStats: VisitorStats | null;
   onInspectUnpriced: (patch: Partial<FilterState>, msg: string) => void;
+}
+
+function QualityRing({ ratio, color }: { ratio: number; color: string }) {
+  const size = 44;
+  const stroke = 4;
+  const r = (size - stroke) / 2;
+  const c = size / 2;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" style={{ flex: 'none' }}>
+      <circle cx={c} cy={c} r={r} fill="none" stroke="var(--line2)" strokeWidth={stroke} opacity={0.4} />
+      <motion.circle
+        cx={c}
+        cy={c}
+        r={r}
+        fill="none"
+        stroke={color}
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        transform={`rotate(-90 ${c} ${c})`}
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: Math.max(0.05, Math.min(1, ratio)) }}
+        transition={{ type: 'spring', stiffness: 160, damping: 24, delay: 0.1 }}
+      />
+    </svg>
+  );
 }
 
 export function AboutQuality({ data, specs, visitorStats, onInspectUnpriced }: AboutQualityProps) {
@@ -16,6 +44,9 @@ export function AboutQuality({ data, specs, visitorStats, onInspectUnpriced }: A
   const emptyBrands = data.brands.filter((b) => b.modelCount === 0).map((b) => b.name);
   const missingLogos = data.brands.filter((b) => !b.logo.file).map((b) => b.name);
 
+  const sourceRatio = (allModels.length - noSource) / Math.max(allModels.length, 1);
+  const specRatio = specCount / Math.max(allModels.length, 1);
+
   return (
     <section className="sec" id="about" style={{ paddingBottom: 48 }}>
       <div className="wrap">
@@ -25,7 +56,7 @@ export function AboutQuality({ data, specs, visitorStats, onInspectUnpriced }: A
         </div>
 
         <div className="foot-grid">
-          <div className="panel fbox">
+          <LiquidGlassCard tilt className="panel fbox">
             <h3>收录原则</h3>
             <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.85 }}>
               {data.meta.principles.map((p) => (
@@ -36,9 +67,9 @@ export function AboutQuality({ data, specs, visitorStats, onInspectUnpriced }: A
               <b>数据来源：</b>
               {data.meta.sources.join('；')}
             </p>
-          </div>
+          </LiquidGlassCard>
 
-          <div className="panel fbox">
+          <LiquidGlassCard tilt delay={0.05} className="panel fbox">
             <h3>完整性说明</h3>
             <p style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.75 }}>
               共收录 {data.stats.brandCount} 个品牌、{data.stats.modelCount} 款官方在售 ≥250cc 车型（另{' '}
@@ -52,14 +83,16 @@ export function AboutQuality({ data, specs, visitorStats, onInspectUnpriced }: A
               <b>当前无 ≥250cc 在售品牌：</b>
               {emptyBrands.length ? `${emptyBrands.join('、')}（共 ${emptyBrands.length} 个）` : '无'}
             </p>
-          </div>
+          </LiquidGlassCard>
         </div>
 
-        <div className="panel fbox" style={{ marginTop: 12 }}>
+        <LiquidGlassCard className="panel fbox aviation-grid" delay={0.1} style={{ marginTop: 12 }}>
           <h3>数据质量体检</h3>
           <div className="q-grid" style={{ marginTop: 10 }}>
             <div className="q-item warn">
-              <div className="qv num">{noPrice}</div>
+              <div className="qv num">
+                <AnimatedNumber value={noPrice} />
+              </div>
               <div style={{ fontSize: 12, color: 'var(--muted)' }}>未公布指导价</div>
               <button
                 type="button"
@@ -71,21 +104,33 @@ export function AboutQuality({ data, specs, visitorStats, onInspectUnpriced }: A
               </button>
             </div>
             <div className="q-item warn">
-              <div className="qv num">{uncCount}</div>
+              <div className="qv num">
+                <AnimatedNumber value={uncCount} />
+              </div>
               <div style={{ fontSize: 12, color: 'var(--muted)' }}>存疑条目（未入正式库）</div>
             </div>
-            <div className="q-item">
-              <div className="qv num">{(((allModels.length - noSource) / Math.max(allModels.length, 1)) * 100).toFixed(1)}%</div>
-              <div style={{ fontSize: 12, color: 'var(--muted)' }}>来源链接覆盖率</div>
-            </div>
-            <div className="q-item">
-              <div className="qv num">
-                {specCount}/{allModels.length}
+            <div className="q-item" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <div>
+                <div className="qv num">
+                  <AnimatedNumber value={sourceRatio * 100} decimals={1} />%
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>来源链接覆盖率</div>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--muted)' }}>技术参数覆盖</div>
+              <QualityRing ratio={sourceRatio} color="var(--mint)" />
+            </div>
+            <div className="q-item" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <div>
+                <div className="qv num">
+                  <AnimatedNumber value={specCount} />/{allModels.length}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>技术参数覆盖</div>
+              </div>
+              <QualityRing ratio={specRatio} color="var(--blue)" />
             </div>
             <div className="q-item warn">
-              <div className="qv num">{data.advisories.length}</div>
+              <div className="qv num">
+                <AnimatedNumber value={data.advisories.length} />
+              </div>
               <div style={{ fontSize: 12, color: 'var(--muted)' }}>数据核查提示（来源/配置差异）</div>
             </div>
           </div>
@@ -104,11 +149,31 @@ export function AboutQuality({ data, specs, visitorStats, onInspectUnpriced }: A
               </ul>
             </details>
           )}
-        </div>
+        </LiquidGlassCard>
 
         <footer style={{ textAlign: 'center', marginTop: 28, fontSize: 12, color: 'var(--faint)', lineHeight: 1.9 }}>
           <div>
-            MOTO GRID v2 · 基于 React + TypeScript 重构部署于 Google Cloud Run · 数据截至 {data.meta.updated}
+            MOTO GRID v2 · 基于 React 19 + TypeScript + Motion 物理动效构建 · 部署于{' '}
+            <a
+              href="https://moonquake2004.github.io/moto-dashboard/"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: 'var(--blue)' }}
+            >
+              GitHub Pages
+            </a>{' '}
+            与 Google Cloud Run · 数据截至 {data.meta.updated}
+          </div>
+          <div>
+            开源仓库：{' '}
+            <a
+              href="https://github.com/moonquake2004/moto-dashboard"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: 'var(--blue)' }}
+            >
+              github.com/moonquake2004/moto-dashboard
+            </a>
           </div>
           {visitorStats && (
             <div className="num">

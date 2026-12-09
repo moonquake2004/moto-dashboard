@@ -1,7 +1,7 @@
-import NumberFlow from '@number-flow/react';
 import { motion } from 'motion/react';
 import type { DashboardData, FilterState } from '../types/moto';
 import { BUCKETS, BUCKET_COLOR, CATS, CAT_COLOR, TYPE_COLOR } from '../utils/filters';
+import { AnimatedNumber } from './AnimatedNumber';
 import { SpotlightCard } from './SpotlightCard';
 
 interface Props {
@@ -49,11 +49,11 @@ export function DistributionCharts({ data, activeType, onApplyFilter }: Props) {
                   }}
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: 1 }}
-                  transition={{ duration: 0.55, delay: 0.05 + idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ type: 'spring', stiffness: 260, damping: 28, delay: 0.04 + idx * 0.03 }}
                 />
               </span>
               <span className="bv num">
-                <NumberFlow value={val} />
+                <AnimatedNumber value={val} />
               </span>
             </motion.button>
           );
@@ -74,9 +74,9 @@ export function DistributionCharts({ data, activeType, onApplyFilter }: Props) {
 
         <div className="charts-grid">
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.04 }}
+            initial={{ opacity: 0, scale: 0.985 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 340, damping: 30, delay: 0.04 }}
           >
             <SpotlightCard className="panel chart-card">
               <h3>排量段分布</h3>
@@ -91,9 +91,9 @@ export function DistributionCharts({ data, activeType, onApplyFilter }: Props) {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.1 }}
+            initial={{ opacity: 0, scale: 0.985 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 340, damping: 30, delay: 0.09 }}
           >
             <SpotlightCard className="panel chart-card">
               <h3>车型类别分布</h3>
@@ -108,9 +108,9 @@ export function DistributionCharts({ data, activeType, onApplyFilter }: Props) {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.16 }}
+            initial={{ opacity: 0, scale: 0.985 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 340, damping: 30, delay: 0.14 }}
           >
             <SpotlightCard className="panel chart-card">
               <h3>品牌圈层分布</h3>

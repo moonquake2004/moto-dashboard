@@ -1,7 +1,7 @@
-import NumberFlow from '@number-flow/react';
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { DashboardData, MonthlyData } from '../types/moto';
+import { AnimatedNumber } from './AnimatedNumber';
 import { SpotlightCard } from './SpotlightCard';
 
 interface Props {
@@ -63,17 +63,14 @@ export function MarketOverview({ data, monthly }: Props) {
             return (
               <motion.div
                 key={it.label}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                initial={{ opacity: 0, scale: 0.985 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ type: 'spring', stiffness: 340, damping: 30, delay: idx * 0.05 }}
               >
                 <SpotlightCard className="panel mcard" tilt>
                   <div className="m-label">{it.label}</div>
                   <div className="m-val num">
-                    <NumberFlow
-                      value={mounted ? numVal : 0}
-                      format={dec > 0 ? { minimumFractionDigits: dec, maximumFractionDigits: dec } : undefined}
-                    />
+                    <AnimatedNumber value={mounted ? numVal : 0} decimals={dec} />
                     <small>{it.unit}</small>
                     {it.delta && <span className="m-delta">{it.delta}</span>}
                   </div>
@@ -95,9 +92,9 @@ export function MarketOverview({ data, monthly }: Props) {
           ].map((panel, pIdx) => (
             <motion.div
               key={panel.title}
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.38, delay: 0.16 + pIdx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0, scale: 0.985 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 340, damping: 30, delay: 0.14 + pIdx * 0.06 }}
             >
               <SpotlightCard className="panel leaders">
                 <h3>{panel.title}</h3>
@@ -120,9 +117,9 @@ export function MarketOverview({ data, monthly }: Props) {
 
         {rows.length > 0 && last && peak && (
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.42, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ opacity: 0, scale: 0.985 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 340, damping: 30, delay: 0.2 }}
           >
             <SpotlightCard className="panel trend border-beam">
               <div className="trend-head">
@@ -135,13 +132,13 @@ export function MarketOverview({ data, monthly }: Props) {
                 <div className="trend-kpis">
                   <div className="tk">
                     <b className="num">
-                      <NumberFlow value={mounted ? sumSales : 0} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} />
+                      <AnimatedNumber value={mounted ? sumSales : 0} decimals={2} />
                     </b>
                     <span>累计销量 万辆</span>
                   </div>
                   <div className="tk">
                     <b className="num">
-                      <NumberFlow value={mounted ? last.sales : 0} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} />
+                      <AnimatedNumber value={mounted ? last.sales : 0} decimals={2} />
                     </b>
                     <span>
                       {parseInt(last.month.slice(5), 10)} 月销量 · 同比{' '}
@@ -158,7 +155,7 @@ export function MarketOverview({ data, monthly }: Props) {
                   {ratio != null && (
                     <div className="tk">
                       <b className="num">
-                        <NumberFlow value={mounted ? ratio : 0} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} />%
+                        <AnimatedNumber value={mounted ? ratio : 0} decimals={1} />%
                       </b>
                       <span>达 {market.year} 全年</span>
                     </div>

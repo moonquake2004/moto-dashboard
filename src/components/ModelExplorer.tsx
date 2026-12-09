@@ -1,6 +1,6 @@
 import { useAutoAnimate } from '@formkit/auto-animate/react';
-import NumberFlow from '@number-flow/react';
 import { Download, Filter, Heart, RotateCcw, Search, Sparkles } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import type { Brand, CompareRef, DashboardData, FilterState, MotoModel, SpecQuickFilter, SpecsData } from '../types/moto';
 import {
@@ -17,6 +17,7 @@ import {
   modelFavKey,
 } from '../utils/filters';
 import { SPEC_QUICK_FILTERS, powerToWeight, specOf } from '../utils/specs';
+import { AnimatedNumber } from './AnimatedNumber';
 import { SpotlightCard } from './SpotlightCard';
 
 interface ModelExplorerProps {
@@ -266,20 +267,38 @@ export function ModelExplorer({
               </select>
 
               <div className="view-toggle" role="group" aria-label="视图切换">
-                <button
-                  type="button"
-                  className={filters.view === 'brands' ? 'on' : ''}
-                  onClick={() => onChangeFilters({ view: 'brands' })}
-                >
-                  品牌
-                </button>
-                <button
-                  type="button"
-                  className={filters.view === 'models' ? 'on' : ''}
-                  onClick={() => onChangeFilters({ view: 'models' })}
-                >
-                  型号表
-                </button>
+                {(
+                  [
+                    ['brands', '品牌'],
+                    ['models', '型号表'],
+                  ] as const
+                ).map(([v, label]) => {
+                  const active = filters.view === v;
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      className={active ? 'on' : ''}
+                      style={{ position: 'relative', zIndex: 1 }}
+                      onClick={() => onChangeFilters({ view: v })}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="explorer-view-pill"
+                          style={{
+                            position: 'absolute',
+                            inset: 0,
+                            borderRadius: 'inherit',
+                            background: 'var(--accent)',
+                            zIndex: -1,
+                          }}
+                          transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                        />
+                      )}
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -334,20 +353,51 @@ export function ModelExplorer({
               <button
                 type="button"
                 className={`chip-tab ${filters.price === '' ? 'on' : ''}`}
+                style={{ position: 'relative', zIndex: 1 }}
                 onClick={() => onChangeFilters({ price: '' })}
               >
+                {filters.price === '' && (
+                  <motion.span
+                    layoutId="explorer-price-pill"
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      borderRadius: 'inherit',
+                      background: 'var(--accent)',
+                      zIndex: -1,
+                    }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                  />
+                )}
                 全部 <span className="cnt num">{priceCounts['']}</span>
               </button>
-              {PRICE_RANGES.map((r) => (
-                <button
-                  key={r.k}
-                  type="button"
-                  className={`chip-tab ${filters.price === r.k ? 'on' : ''}`}
-                  onClick={() => onChangeFilters({ price: filters.price === r.k ? '' : r.k })}
-                >
-                  {r.label} <span className="cnt num">{priceCounts[r.k]}</span>
-                </button>
-              ))}
+              {PRICE_RANGES.map((r) => {
+                const active = filters.price === r.k;
+                return (
+                  <button
+                    key={r.k}
+                    type="button"
+                    className={`chip-tab ${active ? 'on' : ''}`}
+                    style={{ position: 'relative', zIndex: 1 }}
+                    onClick={() => onChangeFilters({ price: active ? '' : r.k })}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="explorer-price-pill"
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          borderRadius: 'inherit',
+                          background: 'var(--accent)',
+                          zIndex: -1,
+                        }}
+                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                      />
+                    )}
+                    {r.label} <span className="cnt num">{priceCounts[r.k]}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Brand Category + Official Only */}
@@ -401,7 +451,7 @@ export function ModelExplorer({
 
           <div className="f-foot">
             <div className="result-line" role="status" aria-live="polite">
-              显示 <b className="num"><NumberFlow value={items.length} /></b> 个品牌 · <b className="num"><NumberFlow value={shownModels} /></b> 个型号
+              显示 <b className="num"><AnimatedNumber value={items.length} /></b> 个品牌 · <b className="num"><AnimatedNumber value={shownModels} /></b> 个型号
               {!filters.officialOnly && data.stats.parallelModelCount > 0 && (
                 <span style={{ color: 'var(--faint)' }}>
                   {' '}（含 {data.stats.parallelModelCount} 款平行进口）
@@ -507,6 +557,7 @@ export function ModelExplorer({
               return (
                 <SpotlightCard
                   key={b.id}
+                  tilt
                   className="b-card"
                   style={{ ['--cat-c' as string]: CAT_COLOR[b.category] || 'var(--accent)' }}
                   role="button"
@@ -528,7 +579,18 @@ export function ModelExplorer({
                       onToggleFav(b.id);
                     }}
                   >
-                    {faved ? '★' : '☆'}
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      <motion.span
+                        key={faved ? 'star-on' : 'star-off'}
+                        initial={{ opacity: 0, scale: 0.75, filter: 'blur(2px)' }}
+                        animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                        exit={{ opacity: 0, scale: 0.75, filter: 'blur(2px)' }}
+                        transition={{ type: 'spring', stiffness: 400, damping: 26 }}
+                        style={{ display: 'inline-block' }}
+                      >
+                        {faved ? '★' : '☆'}
+                      </motion.span>
+                    </AnimatePresence>
                   </button>
                   <div className={`b-logo ${b.logoDark ? 'dark' : ''}`}>
                     {b.logo.file ? (

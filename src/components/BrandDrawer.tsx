@@ -1,8 +1,11 @@
 import { ExternalLink, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Brand, SpecsData } from '../types/moto';
-import { CAT_COLOR } from '../utils/filters';
+import { CAT_COLOR, TYPE_COLOR } from '../utils/filters';
 import { specOf } from '../utils/specs';
+import { AnimatedNumber } from './AnimatedNumber';
+import { SpotlightCard } from './SpotlightCard';
 
 interface BrandDrawerProps {
   brand: Brand | null;
@@ -21,6 +24,12 @@ export function BrandDrawer({
   onClose,
   onOpenModel,
 }: BrandDrawerProps) {
+  const [typeFilter, setTypeFilter] = useState('');
+
+  useEffect(() => {
+    setTypeFilter('');
+  }, [brand?.id]);
+
   useEffect(() => {
     if (!brand) return;
     const onKey = (e: KeyboardEvent) => {
@@ -30,10 +39,28 @@ export function BrandDrawer({
     return () => window.removeEventListener('keydown', onKey);
   }, [brand, onClose]);
 
-  if (!brand) return null;
+  const typeCounts = useMemo(() => {
+    if (!brand) return [];
+    const map: Record<string, number> = {};
+    for (const m of brand.models) {
+      map[m.type] = (map[m.type] || 0) + 1;
+    }
+    return Object.entries(map).sort((a, b) => b[1] - a[1]);
+  }, [brand]);
 
-  const prices = brand.models.map((m) => m.priceMin).filter((x): x is number => x != null);
-  const ccs = brand.models.map((m) => m.cc).filter((x): x is number => x != null);
+  const filteredModels = useMemo(() => {
+    if (!brand) return [];
+    const list = brand.models.map((m, idx) => ({ m, idx }));
+    return typeFilter ? list.filter((x) => x.m.type === typeFilter) : list;
+  }, [brand, typeFilter]);
+
+  const maxCc = useMemo(
+    () => (brand ? Math.max(...brand.models.map((m) => m.cc || 0), 1) : 1),
+    [brand],
+  );
+
+  const prices = brand ? brand.models.map((m) => m.priceMin).filter((x): x is number => x != null) : [];
+  const ccs = brand ? brand.models.map((m) => m.cc).filter((x): x is number => x != null) : [];
   const priceTxt = prices.length
     ? Math.min(...prices) === Math.max(...prices)
       ? `${(Math.min(...prices) / 10000).toFixed(2)} 万`
@@ -42,10 +69,31 @@ export function BrandDrawer({
   const ccTxt = ccs.length ? `${Math.min(...ccs)}–${Math.max(...ccs)} cc` : '—';
 
   return (
-    <>
-      <div className="scrim" onClick={onClose} aria-hidden="true" />
-      <aside className="drawer" role="dialog" aria-modal="true" aria-label={brand.name}>
-        <div className="d-head">
+    <AnimatePresence>
+      {brand && (
+        <>
+          <motion.div
+            key="brand-drawer-scrim"
+            className="scrim"
+            onClick={onClose}
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+          />
+          <motion.aside
+            key="brand-drawer-panel"
+            className="drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label={brand.name}
+            initial={{ x: '100%', opacity: 0.92 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: '100%', opacity: 0.92 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 38 }}
+          >
+            <div className="d-head aviation-grid">
           <button type="button" className="icon-btn d-close" onClick={onClose} aria-label="关闭品牌详情">
             <X size={16} />
           </button>
@@ -94,14 +142,25 @@ export function BrandDrawer({
               className={`mini-btn ${isFav ? 'on' : ''}`}
               onClick={() => onToggleFav(brand.id)}
             >
-              {isFav ? '★ 已收藏' : '☆ 收藏品牌'}
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={isFav ? 'fav-on' : 'fav-off'}
+                  initial={{ opacity: 0, filter: 'blur(2px)', scale: 0.92 }}
+                  animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
+                  exit={{ opacity: 0, filter: 'blur(2px)', scale: 0.92 }}
+                  transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                  style={{ display: 'inline-block' }}
+                >
+                  {isFav ? '★ 已收藏' : '☆ 收藏品牌'}
+                </motion.span>
+              </AnimatePresence>
             </button>
           </div>
         </div>
 
         <div className="d-stats">
           <div className="d-stat">
-            <b className="num">{brand.modelCount}</b>
+            <b className="num"><AnimatedNumber value={brand.modelCount} /></b>
             <span>在售型号</span>
           </div>
           <div className="d-stat">
@@ -113,25 +172,84 @@ export function BrandDrawer({
             <span>指导价区间</span>
           </div>
           <div className="d-stat">
-            <b className="num">{brand.uncertain.length}</b>
+            <b className="num"><AnimatedNumber value={brand.uncertain.length} /></b>
             <span>存疑未纳入</span>
           </div>
         </div>
 
         <div className="d-body">
-          <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--faint)', letterSpacing: '0.1em', marginBottom: 10 }}>
-            型号清单 · {brand.modelCount}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--faint)', letterSpacing: '0.1em' }}>
+              型号清单 · {filteredModels.length} / {brand.modelCount}
+            </span>
           </div>
+
+          {typeCounts.length > 1 && (
+            <div className="chips-row" style={{ marginTop: 0, marginBottom: 12 }}>
+              <button
+                type="button"
+                className={`chip-tab ${typeFilter === '' ? 'on' : ''}`}
+                style={{ position: 'relative', zIndex: 1 }}
+                onClick={() => setTypeFilter('')}
+              >
+                {typeFilter === '' && (
+                  <motion.span
+                    layoutId="drawer-type-pill"
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      borderRadius: 'inherit',
+                      background: 'var(--accent)',
+                      zIndex: -1,
+                    }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                  />
+                )}
+                全部
+              </button>
+              {typeCounts.map(([t, cnt]) => {
+                const active = typeFilter === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    className={`chip-tab ${active ? 'on' : ''}`}
+                    style={{ position: 'relative', zIndex: 1 }}
+                    onClick={() => setTypeFilter(active ? '' : t)}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="drawer-type-pill"
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          borderRadius: 'inherit',
+                          background: 'var(--accent)',
+                          zIndex: -1,
+                        }}
+                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                      />
+                    )}
+                    {t} <span className="cnt num">{cnt}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {brand.models.length === 0 ? (
             <div style={{ fontSize: 12.5, color: 'var(--muted)', padding: 12, borderRadius: 10, background: 'var(--surface)' }}>
               {brand.note || '该品牌当前在中国市场暂无符合口径的 ≥250cc 在售型号。'}
             </div>
           ) : (
-            brand.models.map((m, i) => {
+            filteredModels.map(({ m, idx: i }) => {
               const sp = specOf(specs, brand.name, m.name);
+              const ccPct = m.cc ? Math.max(8, (m.cc / maxCc) * 100) : 0;
+              const typeColor = TYPE_COLOR[m.type] || 'var(--accent)';
               return (
-                <div
+                <SpotlightCard
                   key={m.name}
+                  tilt
                   className="d-model"
                   role="button"
                   tabIndex={0}
@@ -143,26 +261,44 @@ export function BrandDrawer({
                     }
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'baseline' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'baseline', position: 'relative', zIndex: 1 }}>
                     <b style={{ fontSize: 13.5 }}>
                       {String(i + 1).padStart(2, '0')} · {m.name}
                     </b>
                     <span className={`t-price num ${m.price ? '' : 'na'}`}>{m.price || '—'}</span>
                   </div>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 5, fontSize: 11.5, color: 'var(--muted)' }}>
-                    <span className="tag">{m.type}</span>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6, fontSize: 11.5, color: 'var(--muted)', position: 'relative', zIndex: 1 }}>
+                    <span className="tag" style={{ color: typeColor }}>{m.type}</span>
                     <span className="num">{m.cc ? `${m.cc} cc` : '排量未标注'}</span>
                     {sp?.kw && <span className="num">{sp.kw} kW</span>}
+                    {sp?.seat && <span className="num">座高 {sp.seat}mm</span>}
                     <span style={{ marginLeft: 'auto', color: sp ? 'var(--accent)' : 'var(--faint)', fontSize: 11 }}>
                       {sp ? '查看参数 →' : '参数待补'}
                     </span>
                   </div>
+                  {ccPct > 0 && (
+                    <div className="bar-track" style={{ width: '100%', height: 4, marginTop: 8, background: 'var(--surface2)', position: 'relative', zIndex: 1 }} aria-hidden="true">
+                      <motion.span
+                        style={{
+                          width: `${ccPct}%`,
+                          backgroundColor: typeColor,
+                          display: 'block',
+                          height: '100%',
+                          borderRadius: 99,
+                          transformOrigin: 'left center',
+                        }}
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+                      />
+                    </div>
+                  )}
                   {m.note && (
-                    <div style={{ marginTop: 6, fontSize: 11, color: 'var(--muted)', borderLeft: '2px solid var(--amber)', paddingLeft: 8 }}>
+                    <div style={{ marginTop: 6, fontSize: 11, color: 'var(--muted)', borderLeft: '2px solid var(--amber)', paddingLeft: 8, position: 'relative', zIndex: 1 }}>
                       {m.note}
                     </div>
                   )}
-                </div>
+                </SpotlightCard>
               );
             })
           )}
@@ -205,7 +341,9 @@ export function BrandDrawer({
             </div>
           )}
         </div>
-      </aside>
-    </>
+      </motion.aside>
+        </>
+      )}
+    </AnimatePresence>
   );
 }

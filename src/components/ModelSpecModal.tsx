@@ -1,8 +1,12 @@
 import { ExternalLink, Heart, Share2, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo } from 'react';
 import type { Brand, SpecsData } from '../types/moto';
 import { estimateRangeKm, findPriceTwins } from '../utils/insights';
 import { SPEC_GROUPS, specOf, specVal } from '../utils/specs';
+import { AnimatedNumber } from './AnimatedNumber';
+import { LiquidGlassCard } from './LiquidGlassCard';
+import { SpotlightCard } from './SpotlightCard';
 
 interface ModelSpecModalProps {
   brand: Brand | null;
@@ -48,14 +52,28 @@ export function ModelSpecModal({
     return findPriceTwins(allBrands, specs, brand, m, 4);
   }, [allBrands, specs, brand, m]);
 
-  if (!brand || modelIndex == null || !m) return null;
-
-  const range = estimateRangeKm(typeof s?.tank === 'number' ? s.tank : null, m.cc);
+  const range = m ? estimateRangeKm(typeof s?.tank === 'number' ? s.tank : null, m.cc) : null;
 
   return (
-    <div className="modal-wrap" role="dialog" aria-modal="true" aria-label={`${brand.name} ${m.name} 技术参数`}>
-      <div className="scrim" onClick={onClose} aria-hidden="true" />
-      <div className="modal-box narrow">
+    <AnimatePresence>
+      {brand && modelIndex != null && m && (
+        <div className="modal-wrap" role="dialog" aria-modal="true" aria-label={`${brand.name} ${m.name} 技术参数`}>
+          <motion.div
+            className="scrim"
+            onClick={onClose}
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+          />
+          <motion.div
+            className="modal-box narrow"
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 38 }}
+          >
         <div className="cm-head">
           <h3 style={{ margin: 0, fontSize: 15.5 }}>
             {brand.name} · {m.name}
@@ -67,8 +85,19 @@ export function ModelSpecModal({
               style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
               onClick={() => onToggleFavModel(brand.id, m.name)}
             >
-              <Heart size={13} fill={isFavModel ? 'currentColor' : 'none'} />
-              {isFavModel ? '已收藏' : '收藏'}
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={isFavModel ? 'fav-on' : 'fav-off'}
+                  initial={{ opacity: 0, filter: 'blur(2px)', scale: 0.92 }}
+                  animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
+                  exit={{ opacity: 0, filter: 'blur(2px)', scale: 0.92 }}
+                  transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                >
+                  <Heart size={13} fill={isFavModel ? 'currentColor' : 'none'} />
+                  {isFavModel ? '已收藏' : '收藏'}
+                </motion.span>
+              </AnimatePresence>
             </button>
             <button
               type="button"
@@ -90,7 +119,18 @@ export function ModelSpecModal({
               className={`mini-btn ${inCompare ? 'on' : ''}`}
               onClick={() => onToggleCmp(brand.id, modelIndex)}
             >
-              {inCompare ? '✓ 已在对比栏' : '+ 加入对比'}
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={inCompare ? 'cmp-on' : 'cmp-off'}
+                  initial={{ opacity: 0, filter: 'blur(2px)', scale: 0.92 }}
+                  animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
+                  exit={{ opacity: 0, filter: 'blur(2px)', scale: 0.92 }}
+                  transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                  style={{ display: 'inline-block' }}
+                >
+                  {inCompare ? '✓ 已在对比栏' : '+ 加入对比'}
+                </motion.span>
+              </AnimatePresence>
             </button>
             <button type="button" className="mini-btn" onClick={onClose}>
               <X size={14} />
@@ -98,12 +138,12 @@ export function ModelSpecModal({
           </div>
         </div>
 
-        <div className="cm-specbar">
+        <div className="cm-specbar aviation-grid">
           <span>
             参数版本：<b>{s?.variant || '尚未收录'}</b>
           </span>
           <span>
-            排量：<b className="num">{m.cc ? `${m.cc} cc` : '—'}</b>
+            排量：<b className="num">{m.cc ? <><AnimatedNumber value={m.cc} /> cc</> : '—'}</b>
           </span>
           <span>
             指导价：<b className="num" style={{ color: 'var(--amber)' }}>{m.price || '未公布'}</b>
@@ -113,6 +153,53 @@ export function ModelSpecModal({
               参考续航：<b className="num" style={{ color: 'var(--mint)' }}>约 {range.minKm}–{range.maxKm} km</b>
             </span>
           )}
+        </div>
+
+        {/* Telemetry Summary Strip */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))',
+            gap: 10,
+            padding: '12px 18px 4px',
+          }}
+        >
+          <LiquidGlassCard tilt className="panel studio-surface-warm" specularColor="rgba(255, 74, 31, 0.14)">
+            <div style={{ padding: '10px 12px' }}>
+              <div style={{ fontSize: 11, color: 'var(--muted)' }}>实际排量</div>
+              <div className="num" style={{ fontSize: 22, fontWeight: 900, marginTop: 2 }}>
+                {m.cc ? <AnimatedNumber value={m.cc} /> : '—'}
+                <small style={{ fontSize: 11, marginLeft: 3, color: 'var(--muted)' }}>cc</small>
+              </div>
+            </div>
+          </LiquidGlassCard>
+          <LiquidGlassCard tilt delay={0.03} className="panel" specularColor="rgba(77, 159, 255, 0.14)">
+            <div style={{ padding: '10px 12px' }}>
+              <div style={{ fontSize: 11, color: 'var(--muted)' }}>最大功率</div>
+              <div className="num" style={{ fontSize: 22, fontWeight: 900, marginTop: 2, color: 'var(--accent)' }}>
+                {typeof s?.kw === 'number' ? <AnimatedNumber value={s.kw} decimals={1} /> : '—'}
+                <small style={{ fontSize: 11, marginLeft: 3, color: 'var(--muted)' }}>kW</small>
+              </div>
+            </div>
+          </LiquidGlassCard>
+          <LiquidGlassCard tilt delay={0.06} className="panel" specularColor="rgba(47, 214, 163, 0.14)">
+            <div style={{ padding: '10px 12px' }}>
+              <div style={{ fontSize: 11, color: 'var(--muted)' }}>座高</div>
+              <div className="num" style={{ fontSize: 22, fontWeight: 900, marginTop: 2 }}>
+                {typeof s?.seat === 'number' ? <AnimatedNumber value={s.seat} /> : '—'}
+                <small style={{ fontSize: 11, marginLeft: 3, color: 'var(--muted)' }}>mm</small>
+              </div>
+            </div>
+          </LiquidGlassCard>
+          <LiquidGlassCard tilt delay={0.09} className="panel tactile-paper-ticket" specularColor="rgba(255, 178, 36, 0.14)">
+            <div style={{ padding: '10px 12px' }}>
+              <div style={{ fontSize: 11, color: 'var(--muted)' }}>整备质量</div>
+              <div className="num" style={{ fontSize: 22, fontWeight: 900, marginTop: 2 }}>
+                {typeof s?.weight === 'number' ? <AnimatedNumber value={s.weight} /> : '—'}
+                <small style={{ fontSize: 11, marginLeft: 3, color: 'var(--muted)' }}>kg</small>
+              </div>
+            </div>
+          </LiquidGlassCard>
         </div>
 
         {m.note && (
@@ -149,7 +236,7 @@ export function ModelSpecModal({
             {twins.map((tw) => {
               const { item } = tw;
               return (
-                <div key={`${item.brand.id}-${item.modelIndex}`} className="diff-row">
+                <SpotlightCard key={`${item.brand.id}-${item.modelIndex}`} className="diff-row">
                   <div>
                     <button
                       type="button"
@@ -191,7 +278,7 @@ export function ModelSpecModal({
                   >
                     + 加入对比
                   </button>
-                </div>
+                </SpotlightCard>
               );
             })}
           </div>
@@ -209,8 +296,10 @@ export function ModelSpecModal({
             </a>
           )}
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }
 

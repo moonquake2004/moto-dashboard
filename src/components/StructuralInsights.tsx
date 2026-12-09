@@ -239,7 +239,7 @@ export function StructuralInsights({ data, specs, onApplyFilter, onOpenBrand, on
 
         {/* Fix Bug #2: Clicking a brand pill filters by BOTH brandId AND type/price! */}
         <div className="rk-grid">
-          <SpotlightCard className="panel rk-card">
+          <SpotlightCard tilt className="panel rk-card">
             <h3>各车身类别 · 型号数 TOP3 品牌</h3>
             <div className="cs">点击具体品牌 → 精准筛出该品牌在此类别的车型</div>
             <div style={{ marginTop: 10 }}>
@@ -275,7 +275,7 @@ export function StructuralInsights({ data, specs, onApplyFilter, onOpenBrand, on
             </div>
           </SpotlightCard>
 
-          <SpotlightCard className="panel rk-card">
+          <SpotlightCard tilt className="panel rk-card">
             <h3>各价格带 · 型号数 TOP5 品牌</h3>
             <div className="cs">点击具体品牌 → 精准筛出该品牌在此价格带的车型</div>
             <div style={{ marginTop: 10 }}>
@@ -350,10 +350,10 @@ export function StructuralInsights({ data, specs, onApplyFilter, onOpenBrand, on
           <AnimatePresence mode="wait">
             <motion.div
               key={pivotMode}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.18 }}
+              initial={{ opacity: 0, scale: 0.985 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.985 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 32 }}
               className="mx-wrap"
             >
             <table className="mx">

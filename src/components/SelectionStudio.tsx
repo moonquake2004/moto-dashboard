@@ -1,4 +1,3 @@
-import NumberFlow from '@number-flow/react';
 import { Cpu, Ruler, Sparkles } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
@@ -14,6 +13,8 @@ import {
   type FootingPref,
   type WizardAnswers,
 } from '../utils/insights';
+import { AnimatedNumber } from './AnimatedNumber';
+import { LiquidGlassCard } from './LiquidGlassCard';
 import { SpotlightCard } from './SpotlightCard';
 
 interface SelectionStudioProps {
@@ -88,7 +89,7 @@ export function SelectionStudio({
           <h2>智能选车工作台</h2>
         </div>
 
-        <div className="panel studio-shell">
+        <LiquidGlassCard className="panel studio-shell aviation-grid" specularColor="rgba(255, 74, 31, 0.11)">
           <div className="studio-tabs" role="tablist" aria-label="选车工作台模块">
             {(
               [
@@ -124,10 +125,10 @@ export function SelectionStudio({
             {tab === 'wizard' && (
               <motion.div
                 key="wizard"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.2 }}
+                initial={{ opacity: 0, scale: 0.985 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.985 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 32 }}
               >
             <div className="wizard-grid">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -247,7 +248,7 @@ export function SelectionStudio({
                         <div style={{ color: 'var(--muted)', fontSize: 11.5 }}>{step.detail}</div>
                       </div>
                       <span className="dm-pill good num">
-                        <NumberFlow value={step.remaining} /> 款
+                        <AnimatedNumber value={step.remaining} /> 款
                       </span>
                     </div>
                   ))}
@@ -290,10 +291,10 @@ export function SelectionStudio({
           {tab === 'fit' && (
             <motion.div
               key="fit"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.2 }}
+              initial={{ opacity: 0, scale: 0.985 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.985 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 32 }}
             >
             <div className="fit-grid">
               <div style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 14, background: 'var(--bg2)' }}>
@@ -347,7 +348,7 @@ export function SelectionStudio({
 
               <div>
                 <div style={{ fontSize: 12.5, color: 'var(--muted)', marginBottom: 10 }}>
-                  共匹配 <b className="num" style={{ color: 'var(--accent)' }}><NumberFlow value={fitModels.length} /></b> 款适合 {riderHeight}cm 骑手的在售车型（按座高由低到高，展示前 18 款）：
+                  共匹配 <b className="num" style={{ color: 'var(--accent)' }}><AnimatedNumber value={fitModels.length} /></b> 款适合 {riderHeight}cm 骑手的在售车型（按座高由低到高，展示前 18 款）：
                 </div>
                 <div className="bd-table">
                   <table>
@@ -396,30 +397,54 @@ export function SelectionStudio({
           {tab === 'hardware' && (
             <motion.div
               key="hardware"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.2 }}
+              initial={{ opacity: 0, scale: 0.985 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.985 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 32 }}
             >
               <div className="chips-row" style={{ marginTop: 0, marginBottom: 14 }}>
-                <button type="button" className={`chip-tab ${hwTab === 'cyl' ? 'on' : ''}`} onClick={() => setHwTab('cyl')}>
-                  缸数入门门槛
-                </button>
-                <button type="button" className={`chip-tab ${hwTab === 'drive' ? 'on' : ''}`} onClick={() => setHwTab('drive')}>
-                  皮带 / 轴传动大全（{driveSpotlights.belt.length + driveSpotlights.shaft.length}）
-                </button>
-                <button type="button" className={`chip-tab ${hwTab === 'tech' ? 'on' : ''}`} onClick={() => setHwTab('tech')}>
-                  满配电控低价榜（{driveSpotlights.fullTech.length}）
-                </button>
+                {(
+                  [
+                    ['cyl', '缸数入门门槛'],
+                    ['drive', `皮带 / 轴传动大全（${driveSpotlights.belt.length + driveSpotlights.shaft.length}）`],
+                    ['tech', `满配电控低价榜（${driveSpotlights.fullTech.length}）`],
+                  ] as const
+                ).map(([k, label]) => {
+                  const active = hwTab === k;
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      className={`chip-tab ${active ? 'on' : ''}`}
+                      style={{ position: 'relative', zIndex: 1 }}
+                      onClick={() => setHwTab(k)}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="studio-hw-pill"
+                          style={{
+                            position: 'absolute',
+                            inset: 0,
+                            borderRadius: 'inherit',
+                            background: 'var(--accent)',
+                            zIndex: -1,
+                          }}
+                          transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                        />
+                      )}
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
 
               {hwTab === 'cyl' && (
                 <div className="hw-grid">
                   {cylinderSummaries.map((g) => (
-                    <SpotlightCard key={g.label} className="hw-card">
+                    <SpotlightCard key={g.label} tilt className="hw-card">
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                         <b style={{ fontSize: 15 }}>{g.label}</b>
-                        <span className="dm-pill num">{g.count} 款</span>
+                        <span className="dm-pill num"><AnimatedNumber value={g.count} /> 款</span>
                       </div>
                       {g.cheapest ? (
                         <div style={{ marginTop: 8, fontSize: 12, color: 'var(--muted)' }}>
@@ -513,7 +538,7 @@ export function SelectionStudio({
             </motion.div>
           )}
           </AnimatePresence>
-        </div>
+        </LiquidGlassCard>
       </div>
     </section>
   );

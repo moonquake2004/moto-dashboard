@@ -1,0 +1,406 @@
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+.btn:not(:disabled) {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+button:not(:disabled):active,
+[role='button']:not([aria-disabled='true']):active,
+.btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.studio-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+}
+
+.aviation-grid {
+  background-size: 28px 28px;
+  background-image:
+    linear-gradient(to right, rgba(255, 74, 31, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 74, 31, 0.055) 1px, transparent 1px);
+}
+
+[data-theme='light'] .aviation-grid {
+  background-image:
+    linear-gradient(to right, rgba(204, 51, 12, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(204, 51, 12, 0.055) 1px, transparent 1px);
+}
+
+/* Tactile studio surfaces */
+.studio-surface-warm {
+  background: linear-gradient(165deg, var(--surface) 0%, var(--surface2) 100%);
+  box-shadow:
+    0 18px 42px -12px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='light'] .studio-surface-warm {
+  background: linear-gradient(165deg, #faf9f6 0%, #f2efe9 100%);
+  box-shadow:
+    0 18px 42px -12px rgba(28, 25, 23, 0.12),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+}
+
+.tactile-leather-pocket {
+  position: relative;
+  background: linear-gradient(180deg, #242934 0%, #161a22 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 20px 40px -15px rgba(0, 0, 0, 0.45),
+    inset 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme='light'] .tactile-leather-pocket {
+  background: linear-gradient(180deg, #292524 0%, #1c1917 100%);
+}
+
+.tactile-leather-pocket::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: inherit;
+  border: 1px dashed rgba(214, 211, 209, 0.22);
+  pointer-events: none;
+}
+
+.tactile-paper-ticket {
+  position: relative;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  box-shadow:
+    0 12px 28px -8px rgba(0, 0, 0, 0.28),
+    0 2px 6px -1px rgba(0, 0, 0, 0.14);
+}
+
+[data-theme='light'] .tactile-paper-ticket {
+  background: #fffdf9;
+  border: 1px solid rgba(28, 25, 23, 0.09);
+  box-shadow:
+    0 12px 28px -8px rgba(28, 25, 23, 0.1),
+    0 2px 6px -1px rgba(28, 25, 23, 0.05);
+}
+
+.tactile-paper-ticket-divider {
+  height: 1px;
+  background-image: linear-gradient(to right, var(--line2) 50%, transparent 50%);
+  background-size: 10px 1px;
+}
+
+/* Liquid Glass Card */
+.liquid-glass {
+  position: relative;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow);
+}
+
+/* 12-Col Hero Command Stage */
+.hero-stage {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+  margin-top: 22px;
+}
+
+.hero-stage-left {
+  grid-column: span 7;
+  border-radius: 24px;
+  padding: 8px;
+}
+
+.hero-stage-left-inner {
+  border-radius: 16px;
+  padding: 20px 22px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 100%;
+}
+
+.hero-stage-right {
+  grid-column: span 5;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 980px) {
+  .hero-stage-left,
+  .hero-stage-right {
+    grid-column: span 12;
+  }
+}
+
+.hero-odometer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.hero-odometer-num {
+  font-size: clamp(2.6rem, 4.4vw, 3.6rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+/* Fanned Card Stack */
+.fanned-stack-wrap {
+  position: relative;
+  padding: 14px 14px 18px;
+  border-radius: 16px;
+  overflow: visible;
+}
+
+.fanned-stack-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: rgba(238, 242, 248, 0.72);
+  margin-bottom: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.fanned-stack-cards {
+  position: relative;
+  height: 124px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fanned-card {
+  position: absolute;
+  width: 176px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  cursor: pointer;
+  text-align: left;
+  border: 1px solid var(--line2);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32);
+  transform-origin: bottom center;
+  user-select: none;
+}
+
+[data-theme='light'] .fanned-card {
+  background: #fffdf9;
+  border-color: rgba(28, 25, 23, 0.12);
+  box-shadow: 0 10px 22px rgba(28, 25, 23, 0.14);
+}
+
+.fanned-card-rank {
+  font-size: 10.5px;
+  font-weight: 850;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fanned-card-name {
+  font-size: 15px;
+  font-weight: 800;
+  margin-top: 3px;
+  color: var(--ink);
+}
+
+.fanned-card-share {
+  font-size: 19px;
+  font-weight: 900;
+  margin-top: 6px;
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .hero-stage-left {
+    padding: 6px;
+    border-radius: 20px;
+  }
+  .hero-stage-left-inner {
+    padding: 14px;
+    gap: 14px;
+    border-radius: 14px;
+  }
+  .hero-telemetry-cell {
+    padding: 7px 8px;
+  }
+  .hero-telemetry-cell .ht-k {
+    font-size: 10px;
+  }
+  .hero-telemetry-cell .ht-v {
+    font-size: 12.5px;
+  }
+  .hero-stage-right {
+    gap: 8px;
+  }
+  .gauge-tile {
+    padding: 6px;
+    border-radius: 16px;
+  }
+  .gauge-tile-inner {
+    padding: 12px 11px;
+    border-radius: 10px;
+  }
+  .gauge-tile-val {
+    font-size: 22px;
+  }
+  .fanned-stack-cards {
+    height: 118px;
+  }
+  .fanned-card {
+    width: 132px;
+    padding: 9px 10px;
+  }
+  .fanned-card-name {
+    font-size: 13px;
+  }
+  .fanned-card-share {
+    font-size: 16px;
+  }
+}
+
+/* 2x2 Radial Gauge Matrix */
+.gauge-tile {
+  border-radius: 20px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.gauge-tile-inner {
+  border-radius: 12px;
+  padding: 16px 16px 14px;
+  background: color-mix(in srgb, var(--surface2) 76%, transparent);
+  border: 1px solid var(--line);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gauge-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gauge-tile-label {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.gauge-tile-val {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.gauge-tile-sub {
+  font-size: 11.5px;
+  color: var(--faint);
+  line-height: 1.4;
+}
+
+.hero-telemetry-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hero-telemetry-cell {
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface2) 74%, transparent);
+  border: 1px solid var(--line);
+}
+
+.hero-telemetry-cell .ht-k {
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.hero-telemetry-cell .ht-v {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-top: 2px;
+}
+
+.gauge-tile.hot .gauge-tile-val {
+  color: var(--accent);
+}
+
+/* Concentric panel radii */
+.panel-concentric {
+  border-radius: 24px;
+  padding: 8px;
+}
+
+.panel-concentric > .panel-inner {
+  border-radius: 16px;
+}
+
+/* Shared layout pill for skin switch */
+.skin-switch button {
+  position: relative;
+  z-index: 1;
+}
+
+.skin-pill-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  background: var(--accent);
+  z-index: -1;
+}
+
+/* Override harsh keyframe animations with studio restraint */
+.view-enter {
+  animation: none;
+}
+
+.hero-glow {
+  animation: none;
+  opacity: 0.72;
+}
+
+.drawer {
+  animation: none;
+}
+
+.modal-box,
+.cmdk-box {
+  animation: none;
+}
+
+.cmp-bar {
+  animation: none;
+}

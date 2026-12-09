@@ -1,4 +1,5 @@
 import { Search, Sparkles, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Brand, DashboardData, SpecsData } from '../types/moto';
 import { specOf } from '../utils/specs';
@@ -167,12 +168,26 @@ export function CommandPalette({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, entries, activeIdx, onClose]);
 
-  if (!open) return null;
-
   return (
-    <div className="modal-wrap" role="dialog" aria-modal="true" aria-label="全局快捷指令面板">
-      <div className="scrim" onClick={onClose} aria-hidden="true" />
-      <div className="cmdk-box">
+    <AnimatePresence>
+      {open && (
+        <div className="modal-wrap" role="dialog" aria-modal="true" aria-label="全局快捷指令面板">
+          <motion.div
+            className="scrim"
+            onClick={onClose}
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+          />
+          <motion.div
+            className="cmdk-box"
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 38 }}
+          >
         <div className="cmdk-input-row">
           <Search size={17} style={{ color: 'var(--accent)', flex: 'none' }} />
           <input
@@ -224,7 +239,9 @@ export function CommandPalette({
           <span>↑↓ 切换 · Enter 打开 · Esc 关闭</span>
           <span>支持跨 30 项参数全文检索</span>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }

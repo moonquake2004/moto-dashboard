@@ -1,5 +1,5 @@
 import { Moon, Search, Star, Sun } from 'lucide-react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { DesignStyle } from './CommandPalette';
 
 export type WorkspaceTab = 'discover' | 'insights' | 'garage' | 'quality';
@@ -91,16 +91,26 @@ export function Navbar({
           </button>
 
           <div className="skin-switch" role="group" aria-label="界面风格切换">
-            {(['blueprint', 'soft', 'clean'] as DesignStyle[]).map((skin) => (
-              <button
-                key={skin}
-                type="button"
-                className={styleSkin === skin ? 'on' : ''}
-                onClick={() => onChangeStyle(skin)}
-              >
-                {skin === 'blueprint' ? '蓝图' : skin === 'soft' ? '柔和' : '极简'}
-              </button>
-            ))}
+            {(['blueprint', 'soft', 'clean'] as DesignStyle[]).map((skin) => {
+              const active = styleSkin === skin;
+              return (
+                <button
+                  key={skin}
+                  type="button"
+                  className={active ? 'on' : ''}
+                  onClick={() => onChangeStyle(skin)}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="skin-pill"
+                      className="skin-pill-bg"
+                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    />
+                  )}
+                  {skin === 'blueprint' ? '蓝图' : skin === 'soft' ? '柔和' : '极简'}
+                </button>
+              );
+            })}
           </div>
 
           <button
@@ -120,7 +130,18 @@ export function Navbar({
             title="切换深浅色主题"
             aria-label={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'}
           >
-            {theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={theme}
+                initial={{ opacity: 0, scale: 0.8, filter: 'blur(2px)' }}
+                animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, scale: 0.8, filter: 'blur(2px)' }}
+                transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                {theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
+              </motion.span>
+            </AnimatePresence>
           </button>
         </div>
       </div>

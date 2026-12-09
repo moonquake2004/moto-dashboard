@@ -1,4 +1,5 @@
 import { Share2, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect } from 'react';
 import type { Brand, CompareRef, SpecsData } from '../types/moto';
 import { bandOf } from '../utils/filters';
@@ -35,17 +36,17 @@ export function CompareModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  const items = open
+    ? cmp
+        .map((c) => {
+          const b = brandById[c.brandId];
+          const m = b?.models[c.modelIndex];
+          return b && m ? { b, m, mi: c.modelIndex, s: specOf(specs, b.name, m.name) } : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null)
+    : [];
 
-  const items = cmp
-    .map((c) => {
-      const b = brandById[c.brandId];
-      const m = b?.models[c.modelIndex];
-      return b && m ? { b, m, mi: c.modelIndex, s: specOf(specs, b.name, m.name) } : null;
-    })
-    .filter((x): x is NonNullable<typeof x> => x !== null);
-
-  if (items.length < 2) return null;
+  const canShow = open && items.length >= 2;
 
   const prices = items.map((x) => x.m.priceMin).filter((n): n is number => n != null);
   const minP = prices.length ? Math.min(...prices) : null;
@@ -91,9 +92,25 @@ export function CompareModal({
   };
 
   return (
-    <div className="modal-wrap" role="dialog" aria-modal="true" aria-label="多车参数对比">
-      <div className="scrim" onClick={onClose} aria-hidden="true" />
-      <div className="modal-box">
+    <AnimatePresence>
+      {canShow && (
+        <div className="modal-wrap" role="dialog" aria-modal="true" aria-label="多车参数对比">
+          <motion.div
+            className="scrim"
+            onClick={onClose}
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+          />
+          <motion.div
+            className="modal-box"
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 38 }}
+          >
         <div className="cm-head">
           <h3 style={{ margin: 0, fontSize: 15.5 }}>车型六维横评（{items.length} 款）</h3>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -258,8 +275,10 @@ export function CompareModal({
             ))}
           </tbody>
         </table>
-      </div>
-    </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }
 
