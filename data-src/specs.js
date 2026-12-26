@@ -4,7 +4,7 @@
    未抓到的字段一律缺省（前端显示「—」），不做估算填充。 */
 window.MOTO_SPECS = {
   meta: {
-    asOf: "2026-11-23",
+    asOf: "2026-12-26",
     source: "品牌官网 + 摩托范（58moto）参数配置页",
     sourceNote: "逐款抓取，variant 标注实际取值版本；同款多配置时取官方指导价对应的起售版本；标「官网」的条目按品牌官网参数表，其余取自摩托范",
     totalModels: 418
@@ -1240,7 +1240,7 @@ window.MOTO_SPECS = {
       src: "https://www.58moto.com/good/21883/configuration.html"
     },
     "贝纳利|TRK552": {
-      variant: "2026款 TRK552 公路款", price: "29,880", kw: 45, kwRpm: 8500, nm: 55, nmRpm: 6000,
+      variant: "2026款 TRK552 公路款 / TRK552X 电子油门版（34,900起）", price: "29,880", kw: 45, kwRpm: 8500, nm: 55, nmRpm: 6000,
       cc: 548.9, cyl: "双缸 直列（70.5x70.3 · BJ270MR-D）", cool: "水冷", gear: "国际6挡",
       clutch: "湿式多片滑动离合", drive: "链条传动", frame: "钢制编织网车架 + 铝合金后摇臂", lwh: "2300x960x1380",
       seat: 795, wb: 1500, tank: 20, weight: 246, clearance: 200, suspF: "Marzocchi 倒置前叉",
@@ -2790,7 +2790,7 @@ window.MOTO_SPECS = {
       src: "https://www.58moto.com/good/5782/configuration.html"
     },
     "哈雷戴维森|Street Bob®": {
-      variant: "2025款 Street Bob 辐条轮 台球灰", price: "191,800", kw: 68, kwRpm: 5020, nm: 156,
+      variant: "2026款 Street Bob®", price: "145,800", kw: 68, kwRpm: 5020, nm: 156,
       nmRpm: 2750, cc: 1923, cyl: "V型双缸 风冷（Milwaukee-Eight® 117 Classic）", cmp: "10.3:1",
       cool: "风冷", gear: "国际6挡", clutch: "湿式多片离合", drive: "皮带传动", frame: "低碳钢管式车架（冲压式 X 型横梁摇臂）",
       seat: 680, wb: 1630, tank: 13.2, weight: 293, clearance: 125,
